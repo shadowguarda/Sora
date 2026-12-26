@@ -1,0 +1,5 @@
+• Keiyoushi extensions work again on computers
+• Notifications for new anime episodes
+• Save songs to your library; Retro music player
+• Tap a studio to see all its anime
+• Your own greeting on Home

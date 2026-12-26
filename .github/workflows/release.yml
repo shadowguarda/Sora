@@ -1,0 +1,170 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Release version (e.g. v0.1.0)'
+        required: true
+        default: 'v0.1.0'
+
+permissions:
+  contents: write
+
+env:
+  QT_VERSION: 6.12.1
+
+jobs:
+  android-release:
+    name: Build & Verify Sora APK (arm64-v8a)
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+      prerelease: ${{ steps.meta.outputs.prerelease }}
+      signed: ${{ steps.sign.outputs.signed }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Resolve version
+        id: meta
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            VER="${{ github.event.inputs.version }}"
+          else
+            VER="${GITHUB_REF_NAME}"
+          fi
+          if [[ ! "$VER" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "Invalid semantic version tag: $VER"
+            exit 1
+          fi
+          echo "version=$VER" >> "$GITHUB_OUTPUT"
+          if [[ "$VER" == *"-"* ]]; then
+            echo "prerelease=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "prerelease=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Android SDK & NDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android NDK and Platform
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install \
+            "ndk;27.2.12479018" "platforms;android-36" "build-tools;35.0.0" > /dev/null
+          echo "ANDROID_NDK_ROOT=$ANDROID_HOME/ndk/27.2.12479018" >> "$GITHUB_ENV"
+
+      - name: Install Qt (Host)
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: ${{ env.QT_VERSION }}
+          host: linux
+          target: desktop
+          arch: linux_gcc_64
+          cache: true
+
+      - name: Save Host Qt Path
+        run: echo "HOST_QT_DIR=$QT_ROOT_DIR" >> "$GITHUB_ENV"
+
+      - name: Install Qt (Android arm64-v8a)
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: ${{ env.QT_VERSION }}
+          host: all_os
+          target: android
+          arch: android_arm64_v8a
+          modules: qtwebview qtimageformats qtwebchannel qtpositioning
+          cache: true
+
+      - name: Gradle cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.gradle/wrapper/dists
+          key: gradle-android-${{ hashFiles('host/**/*.kts', 'host/gradle/**', 'host/gradle.properties', 'packaging/android/build.gradle') }}
+          restore-keys: gradle-android-
+
+      - name: Configure signing
+        id: sign
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ] && [ -n "$ANDROID_KEYSTORE_PASSWORD" ] && [ -n "$ANDROID_KEY_ALIAS" ]; then
+            echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/sora-release.jks"
+            echo "signed=true" >> "$GITHUB_OUTPUT"
+            echo "QT_ANDROID_SIGN_APK=ON" >> "$GITHUB_ENV"
+            echo "QT_ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/sora-release.jks" >> "$GITHUB_ENV"
+            echo "QT_ANDROID_KEYSTORE_ALIAS=$ANDROID_KEY_ALIAS" >> "$GITHUB_ENV"
+            echo "QT_ANDROID_KEYSTORE_STORE_PASS=$ANDROID_KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+            echo "QT_ANDROID_KEYSTORE_KEY_PASS=${ANDROID_KEY_PASSWORD:-$ANDROID_KEYSTORE_PASSWORD}" >> "$GITHUB_ENV"
+          else
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+            echo "QT_ANDROID_SIGN_APK=OFF" >> "$GITHUB_ENV"
+            echo "Release signing secrets not configured; building unsigned release APK."
+          fi
+
+      - name: Build Release APK
+        run: |
+          sh "$QT_ROOT_DIR/bin/qt-cmake" -S . -B build -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DQT_HOST_PATH="$HOST_QT_DIR" \
+            -DANDROID_SDK_ROOT="$ANDROID_HOME" \
+            -DANDROID_NDK_ROOT="$ANDROID_NDK_ROOT" \
+            -DQT_ANDROID_SIGN_APK="$QT_ANDROID_SIGN_APK" \
+            -DSCANCORE_WITH_MPV=OFF
+          cmake --build build --parallel
+          cmake --build build --target apk
+
+      - name: Package & Verify Release APK
+        id: pkg
+        run: |
+          mkdir -p dist
+          VER="${{ steps.meta.outputs.version }}"
+          OUT_APK="dist/Sora-${VER}-arm64-v8a.apk"
+          if [ "${{ steps.sign.outputs.signed }}" = "true" ]; then
+            SRC_APK=$(find build/src/android-build/build/outputs/apk/release -name "*signed*.apk" | head -n 1)
+          else
+            SRC_APK=$(find build/src/android-build/build/outputs/apk/release -name "*.apk" | head -n 1)
+          fi
+          test -f "$SRC_APK"
+          cp "$SRC_APK" "$OUT_APK"
+
+          AAPT2="$ANDROID_HOME/build-tools/35.0.0/aapt2"
+          BADGING=$("$AAPT2" dump badging "$OUT_APK")
+          echo "$BADGING" | grep -q "name='io.github.shadowguarda.sora'"
+          echo "$BADGING" | grep -q "application-label:'Sora'"
+
+          if [ "${{ steps.sign.outputs.signed }}" = "true" ]; then
+            "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs "$OUT_APK"
+          fi
+
+          (cd dist && sha256sum "Sora-${VER}-arm64-v8a.apk" > SHA256SUMS.txt)
+          cat dist/SHA256SUMS.txt
+
+      - name: Cleanup keystore
+        if: always()
+        run: rm -f "$RUNNER_TEMP/sora-release.jks"
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.meta.outputs.version }}
+          name: Sora ${{ steps.meta.outputs.version }}
+          prerelease: ${{ steps.meta.outputs.prerelease == 'true' }}
+          generate_release_notes: true
+          files: |
+            dist/Sora-${{ steps.meta.outputs.version }}-arm64-v8a.apk
+            dist/SHA256SUMS.txt

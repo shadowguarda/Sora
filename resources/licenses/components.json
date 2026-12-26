@@ -1,0 +1,242 @@
+[
+ {
+  "name": "SCANCORE",
+  "use": "The app",
+  "licence": "GPL-3.0-or-later",
+  "file": "GPL-3.0-only.txt"
+ },
+ {
+  "name": "Qt 6",
+  "use": "Interface, network, storage, speech, web views",
+  "licence": "LGPL-3.0",
+  "file": "LGPL-3.0-only.txt"
+ },
+ {
+  "name": "lexbor",
+  "use": "HTML parsing",
+  "licence": "Apache-2.0",
+  "file": "Apache-2.0.txt"
+ },
+ {
+  "name": "libarchive and liblzma",
+  "use": "Comics in RAR, 7z and tar files",
+  "licence": "BSD-2-Clause, 0BSD",
+  "file": "libarchive.txt"
+ },
+ {
+  "name": "DM Sans, Space Grotesk, Literata, Selawik",
+  "use": "Fonts",
+  "licence": "OFL-1.1",
+  "file": "OFL-1.1.txt"
+ },
+ {
+  "name": "Lucide",
+  "use": "Icons",
+  "licence": "ISC",
+  "file": "ISC.txt"
+ },
+ {
+  "name": "mpv, FFmpeg and their libraries",
+  "use": "Video player (libmpv); each library's notice is listed below when the build carries it",
+  "licence": "LGPL-2.1-or-later",
+  "file": "LGPL-2.1-only.txt"
+ },
+ {
+  "name": "Anime4K",
+  "use": "Sharpening and upscaling shaders for anime (player)",
+  "licence": "MIT",
+  "file": "Anime4K.txt"
+ },
+ {
+  "name": "Mihon and Tachiyomi source API",
+  "use": "Comic extensions (extension host)",
+  "licence": "Apache-2.0",
+  "file": "Apache-2.0.txt"
+ },
+ {
+  "name": "Aniyomi source API and extensions-lib",
+  "use": "Anime extensions (extension host)",
+  "licence": "Apache-2.0",
+  "file": "Apache-2.0.txt"
+ },
+ {
+  "name": "Suwayomi-Server AndroidCompat",
+  "use": "Android stand-ins for extensions on desktop",
+  "licence": "MPL-2.0",
+  "file": "MPL-2.0.txt"
+ },
+ {
+  "name": "Kotlin, kotlinx.coroutines, kotlinx.serialization",
+  "use": "Extension host",
+  "licence": "Apache-2.0",
+  "file": "Apache-2.0.txt"
+ },
+ {
+  "name": "OkHttp, Okio",
+  "use": "Extension host networking",
+  "licence": "Apache-2.0",
+  "file": "Apache-2.0.txt"
+ },
+ {
+  "name": "Brotli",
+  "use": "Extension host networking",
+  "licence": "MIT",
+  "file": "MIT.txt"
+ },
+ {
+  "name": "Jsoup",
+  "use": "Extension host HTML",
+  "licence": "MIT",
+  "file": "MIT.txt"
+ },
+ {
+  "name": "RxJava, Injekt",
+  "use": "Extension host",
+  "licence": "Apache-2.0",
+  "file": "Apache-2.0.txt"
+ },
+ {
+  "name": "AndroidX Preference",
+  "use": "Extension settings on Android",
+  "licence": "Apache-2.0",
+  "file": "Apache-2.0.txt"
+ },
+ {
+  "name": "AndroidX WebKit",
+  "use": "Back in the anime player's own menus on Android",
+  "licence": "Apache-2.0",
+  "file": "Apache-2.0.txt"
+ },
+ {
+  "name": "QuickJS, quickjs-java",
+  "use": "JavaScript in extensions on Android",
+  "licence": "MIT / Apache-2.0",
+  "file": "Apache-2.0.txt"
+ },
+ {
+  "name": "Mozilla Rhino",
+  "use": "JavaScript in extensions on desktop",
+  "licence": "MPL-2.0",
+  "file": "MPL-2.0.txt"
+ },
+ {
+  "name": "CloudStream library (recloudstream/cloudstream)",
+  "use": "Running CloudStream plugins (downloaded with the Extensions runtime, or on Android with the first CloudStream repository)",
+  "licence": "GPL-3.0",
+  "file": "GPL-3.0-only.txt"
+ },
+ {
+  "name": "Echo common library (brahmkshatriya/echo)",
+  "use": "Running Echo music extensions (downloaded with the Extensions runtime, or on Android with the first Echo extension)",
+  "licence": "Unabandon Public License (GPL-3.0 with public source)",
+  "file": "Unabandon-Public-License.txt"
+ },
+ {
+  "name": "Protocol Buffers for Java",
+  "use": "Echo extensions",
+  "licence": "BSD-3-Clause",
+  "file": "BSD-3-Clause.txt"
+ },
+ {
+  "name": "NiceHttp",
+  "use": "CloudStream plugins' requests",
+  "licence": "GPL-3.0",
+  "file": "GPL-3.0-only.txt"
+ },
+ {
+  "name": "Jackson, Ktor HTTP, kotlinx-datetime, kotlinx-io, atomicfu, cryptography-kotlin, Stately",
+  "use": "CloudStream plugins",
+  "licence": "Apache-2.0",
+  "file": "Apache-2.0.txt"
+ },
+ {
+  "name": "Ksoup",
+  "use": "CloudStream plugins",
+  "licence": "MIT",
+  "file": "MIT.txt"
+ },
+ {
+  "name": "dex2jar, apksig, AOSP android.jar stubs",
+  "use": "Loading extensions on desktop",
+  "licence": "Apache-2.0",
+  "file": "Apache-2.0.txt"
+ },
+ {
+  "name": "apk-parser",
+  "use": "Reading extension packages",
+  "licence": "BSD-2-Clause",
+  "file": "BSD-2-Clause.txt"
+ },
+ {
+  "name": "multiplatform-settings, webp-imageio, sqlite-jdbc",
+  "use": "Extension host on desktop",
+  "licence": "Apache-2.0",
+  "file": "Apache-2.0.txt"
+ },
+ {
+  "name": "TwelveMonkeys ImageIO",
+  "use": "Images in the desktop extension host",
+  "licence": "BSD-3-Clause",
+  "file": "BSD-3-Clause.txt"
+ },
+ {
+  "name": "ICU4J",
+  "use": "Text in the desktop extension host",
+  "licence": "Unicode-3.0",
+  "file": "Unicode-3.0.txt"
+ },
+ {
+  "name": "SLF4J",
+  "use": "Extension host logging",
+  "licence": "MIT",
+  "file": "MIT.txt"
+ },
+ {
+  "name": "JetBrains JCEF",
+  "use": "The web view extensions open on desktop",
+  "licence": "BSD-3-Clause",
+  "file": "BSD-3-Clause.txt"
+ },
+ {
+  "name": "Chromium Embedded Framework, Chromium (in a JetBrains Runtime release)",
+  "use": "That web view, downloaded the first time a source needs it",
+  "licence": "BSD-3-Clause (Chromium: various)",
+  "file": "BSD-3-Clause.txt"
+ },
+ {
+  "name": "OpenJDK runtime",
+  "use": "The desktop Extensions runtime (a separate download)",
+  "licence": "GPL-2.0 with Classpath Exception",
+  "file": "GPL-2.0-only.txt"
+ },
+ {
+  "name": "OpenJDK Classpath Exception",
+  "use": "With the OpenJDK runtime",
+  "licence": "Classpath-exception-2.0",
+  "file": "Classpath-exception-2.0.txt"
+ },
+ {
+  "name": "Novel plugin libraries",
+  "use": "Libraries LNReader plugins use (cheerio, dayjs and others)",
+  "licence": "MIT and others",
+  "file": "plugin-libraries.txt"
+ },
+ {
+  "name": "FreeType",
+  "use": "Subtitle fonts in the video player",
+  "licence": "FTL",
+  "file": "FTL.txt"
+ },
+ {
+  "name": "ONNX Runtime (C API headers)",
+  "use": "Translating on the computer; the runtime itself is an optional download",
+  "licence": "MIT",
+  "file": "MIT.txt"
+ },
+ {
+  "name": "zlib",
+  "use": "Compression in the video player",
+  "licence": "Zlib",
+  "file": "Zlib.txt"
+ }
+]

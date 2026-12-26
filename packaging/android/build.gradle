@@ -1,0 +1,153 @@
+// Qt's template (src/android/templates/build.gradle in Qt 6.11), plus the
+// extension host: its AAR and the libraries it needs, which CMake copies into
+// libs/ (see cmake/ExtensionHost.cmake). Keep in step with Qt's template when
+// Qt is updated.
+buildscript {
+    repositories {
+        google()
+        mavenCentral()
+    }
+
+    dependencies {
+        //noinspection AndroidGradlePluginVersion
+        classpath 'com.android.tools.build:gradle:9.0.0'
+    }
+}
+
+repositories {
+    google()
+    mavenCentral()
+    // Only for QuickJS, which extensions run JavaScript with (as in Mihon).
+    maven {
+        url = 'https://jitpack.io'
+        content { includeGroup 'com.github.zhanghai.quickjs-java' }
+    }
+}
+
+apply plugin: qtGradlePluginType
+
+dependencies {
+    implementation fileTree(dir: 'libs', include: ['*.jar', '*.aar'])
+    //noinspection GradleDependency
+    implementation 'androidx.core:core:1.17.0'
+    // A script in the web player's frames (WebPlayer.java), so Back closes
+    // the player's own menu first.
+    implementation 'androidx.webkit:webkit:1.15.0'
+    // Page translation on the phone (MlKit.java): text recognition through
+    // Play services (its models live there, not in the APK) and the
+    // on-device translator.
+    implementation 'com.google.android.gms:play-services-mlkit-text-recognition:19.0.1'
+    implementation 'com.google.android.gms:play-services-mlkit-text-recognition-korean:16.0.1'
+    implementation 'com.google.android.gms:play-services-mlkit-text-recognition-japanese:16.0.1'
+    implementation 'com.google.android.gms:play-services-mlkit-text-recognition-chinese:16.0.1'
+    implementation 'com.google.mlkit:translate:17.0.3'
+    def host = file('libs/scancore-host.deps')
+    if (host.exists())
+        host.eachLine { if (it.trim()) implementation it.trim() }
+}
+
+// Qt Quick Controls styles the app never shows (it sets Basic and imports
+// it directly). QtQuick.Dialogs pulls in every style, so the deployment tool
+// ships them and lists them in libs.xml, which made every start load about
+// 10 MB of libraries for nothing. The dialogs the app opens are Android's own.
+ext.unusedQtLibs = ['FluentWinUI3', 'Fusion', 'Imagine', 'Material', 'Universal'].collectMany {
+    ["Qt6QuickControls2${it}StyleImpl".toString(), "Qt6QuickControls2${it}".toString()]
+}
+tasks.matching { it.name == 'preBuild' }.configureEach {
+    doFirst {
+        def libs = file('res/values/libs.xml')
+        if (!libs.exists()) return
+        def text = libs.getText('UTF-8')
+        def kept = text.readLines().findAll { line -> !unusedQtLibs.any { line.contains(";${it}_") } }.join('\n') + '\n'
+        if (kept != text) libs.write(kept, 'UTF-8')
+    }
+}
+
+android {
+    /*******************************************************
+     * The following variables:
+     * - androidBuildToolsVersion,
+     * - androidCompileSdkVersion
+     * - qtAndroidDir - holds the path to qt android files
+     *                   needed to build any Qt application
+     *                   on Android.
+     * - qtGradlePluginType - whether to build an app or a library
+     *
+     * are defined in gradle.properties file. This file is
+     * updated by QtCreator and androiddeployqt tools.
+     * Changing them manually might break the compilation!
+     *******************************************************/
+
+    namespace = androidPackageName
+    compileSdkVersion androidCompileSdkVersion
+    buildToolsVersion androidBuildToolsVersion
+    ndkVersion = androidNdkVersion
+
+    sourceSets {
+        main {
+            manifest.srcFile 'AndroidManifest.xml'
+            java.srcDirs = [qtAndroidDir + '/src', 'src', 'java']
+            kotlin.srcDirs = [qtAndroidDir + '/src', 'src', 'kotlin']
+            aidl.srcDirs = [qtAndroidDir + '/src', 'src', 'aidl']
+            res.srcDirs = [qtAndroidDir + '/res', 'res']
+            resources.srcDirs = ['resources']
+            renderscript.srcDirs = ['src']
+            assets.srcDirs = ['assets']
+            jniLibs.srcDirs = ['libs']
+       }
+    }
+
+    tasks.withType(JavaCompile) {
+        options.incremental = true
+        options.compilerArgs += ['-Xlint:all']
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    lintOptions {
+        abortOnError = false
+    }
+
+    aaptOptions {
+        // Do not compress Qt binary resources file
+        noCompress 'rcc'
+    }
+
+    // Native libraries and code compressed in the APK: it is downloaded from
+    // the releases page (and again for every update), where stored ones made
+    // it about twice the size. Android unpacks them once at install.
+    packagingOptions {
+        jniLibs {
+            useLegacyPackaging = true
+            // What the app never uses on Android (see unusedQtLibs below):
+            // the other Qt Quick Controls styles, QML debugging, image
+            // formats no source serves and the offscreen platform.
+            excludes += unusedQtLibs.collect { "**/lib${it}_*.so" }
+            excludes += ['**/libqml_QtQuick_Controls_FluentWinUI3_*.so', '**/libqml_QtQuick_Controls_Fusion_*.so',
+                         '**/libqml_QtQuick_Controls_Imagine_*.so', '**/libqml_QtQuick_Controls_Material_*.so',
+                         '**/libqml_QtQuick_Controls_Universal_*.so', '**/libplugins_qmltooling_*.so',
+                         '**/libplugins_imageformats_qtiff_*.so', '**/libplugins_imageformats_qicns_*.so',
+                         '**/libplugins_imageformats_qtga_*.so', '**/libplugins_imageformats_qwbmp_*.so',
+                         '**/libplugins_platforms_qoffscreen_*.so']
+        }
+        dex {
+            useLegacyPackaging = true
+        }
+    }
+
+    // The test copy can be looked into (memory maps, start scripts).
+    if (project.hasProperty('scancoreTestDebug')) buildTypes { release { debuggable true } }
+
+    defaultConfig {
+        // A test copy that installs beside the real app and never touches its
+        // data: ORG_GRADLE_PROJECT_scancoreTestId=com.mediumdev.scancore.test
+        if (project.hasProperty('scancoreTestId')) applicationId project.property('scancoreTestId')
+        resConfig "en"
+        minSdkVersion qtMinSdkVersion
+        targetSdkVersion qtTargetSdkVersion
+        ndk.abiFilters = qtTargetAbiList.split(",")
+    }
+}

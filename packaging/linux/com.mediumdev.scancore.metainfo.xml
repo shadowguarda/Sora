@@ -1,0 +1,556 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>com.mediumdev.scancore</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+  <name>SCANCORE</name>
+  <summary>Read comics and novels and watch anime</summary>
+  <developer id="com.mediumdev">
+    <name>Medium Dev</name>
+  </developer>
+  <description>
+    <p>SCANCORE brings comics, web novels and anime together in a native desktop app. Read from your files and the sources you choose, keep a personal library and reading history, and download chapters for offline reading.</p>
+    <p>Your library and settings stay on your device. An optional account can sync library and reading progress with scancore.onl.</p>
+    <p>SCANCORE is also available for Android, with a phone-focused interface and touch controls.</p>
+    <ul>
+      <li>Read manga, manhwa, webtoons and novels with adjustable reading controls.</li>
+      <li>Browse anime on AniList and play episodes from your sources inside the app.</li>
+      <li>Keep AniList, MyAnimeList and Comick up to date as you read and watch.</li>
+      <li>Track series in one library, with history, progress and chapter downloads.</li>
+      <li>Use light, dark and black themes, keyboard shortcuts and backup and restore.</li>
+    </ul>
+  </description>
+  <launchable type="desktop-id">com.mediumdev.scancore.desktop</launchable>
+  <url type="homepage">https://scancore.onl/</url>
+  <url type="bugtracker">https://github.com/medium-gh/scancore/issues</url>
+  <url type="vcs-browser">https://github.com/medium-gh/scancore</url>
+  <url type="translate">https://github.com/medium-gh/scancore/tree/main/i18n</url>
+  <provides>
+    <mediatype>application/x-scancore-theme</mediatype>
+  </provides>
+  <supports>
+    <control>pointing</control>
+    <control>keyboard</control>
+    <control>touch</control>
+  </supports>
+  <screenshots>
+    <screenshot type="default">
+      <image>https://raw.githubusercontent.com/medium-gh/scancore/0b6ec6cf9d6c2b0bf3a91a7466de28f57f25b808/docs/screenshots/home.webp</image>
+      <caption>Library and recommendations on the home screen</caption>
+    </screenshot>
+    <screenshot>
+      <image>https://raw.githubusercontent.com/medium-gh/scancore/0b6ec6cf9d6c2b0bf3a91a7466de28f57f25b808/docs/screenshots/comic-reader.webp</image>
+      <caption>Read comics in a continuous reader</caption>
+    </screenshot>
+    <screenshot>
+      <image>https://raw.githubusercontent.com/medium-gh/scancore/0b6ec6cf9d6c2b0bf3a91a7466de28f57f25b808/docs/screenshots/novel-reader.webp</image>
+      <caption>Adjustable novel reader</caption>
+    </screenshot>
+    <screenshot>
+      <image>https://raw.githubusercontent.com/medium-gh/scancore/0b6ec6cf9d6c2b0bf3a91a7466de28f57f25b808/docs/screenshots/anime.webp</image>
+      <caption>Browse anime</caption>
+    </screenshot>
+  </screenshots>
+  <releases>
+    <release version="4.2.0" date="2026-12-26">
+      <description>
+        <p>Shows get a watch order, sources that are missing can be installed again and many titles moved at once, the readers keep ways of reading under a name, every list in Library keeps its own order, the player shows the buttons you choose, subtitles from add-ons no longer hold a video back, and pages no longer lose their content after loading again.</p>
+      </description>
+    </release>
+    <release version="4.1.1" date="2026-12-25">
+      <description>
+        <p>Scrolling feels natural on phones and tablets, videos with sharpening no longer stop the app while they open, the player can change speed in steps of 0.05, pages in the comic strip stay where they are while others load, the bars in the comic reader no longer jump by accident, and crash reports say more.</p>
+      </description>
+    </release>
+    <release version="4.1.0" date="2026-12-25">
+      <description>
+        <p>Sign in to YouTube Music for your own Home and library, songs kept for offline, music videos, lyrics word by word, sound settings, playlists by link, and seasons of a show combined into one.</p>
+      </description>
+    </release>
+    <release version="4.0.1" date="2026-12-24">
+      <description>
+        <p>Titles open even when none of your sources has them, covers in searches load faster, a moved title can be looked for on the same source again, and you can pick the app’s icon.</p>
+      </description>
+    </release>
+    <release version="4.0.0" date="2026-12-24">
+      <description>
+        <p>Every page redrawn, a new video player and page-by-page comic reader, friends, casting, two-step sign-in and a much faster app.</p>
+      </description>
+    </release>
+    <release version="3.6.4" date="2026-12-21">
+      <description>
+        <p>Fill gaps in comic chapters from other sources, cast episodes to Roku and confirm before removing downloads. Pin or hide sources and filter discovery to English.</p>
+      </description>
+    </release>
+    <release version="3.6.3" date="2026-12-21">
+      <description>
+        <p>Highlight novel passages, browse Novel Updates and see comic download counts and gaps in source chapters. Continue Reading now hides caught-up comics.</p>
+      </description>
+    </release>
+    <release version="3.6.2" date="2026-12-20">
+      <description>
+        <p>Preview reading progress before jumping, keep your place when playback fails, merge library backups and export illustrated novels.</p>
+      </description>
+    </release>
+    <release version="3.6.1" date="2026-12-20">
+      <description>
+        <p>Adult content filtering on Comick, two-way scrolling and progress in novels, a built-in source browser and single-file anime downloads with FFmpeg.</p>
+      </description>
+    </release>
+    <release version="3.6.0" date="2026-12-20">
+      <description>
+        <p>Separate library categories for anime and manga, watched marks on covers and comic downloads as CBZ files or images in a folder you choose.</p>
+      </description>
+    </release>
+    <release version="3.5.2" date="2026-12-19">
+      <description>
+        <p>A new Shows page that mixes films, series and anime with a spotlight and rows that load by themselves; lists can be kept out of the library's All view.</p>
+      </description>
+    </release>
+    <release version="3.5.1" date="2026-12-19">
+      <description>
+        <p>YouTube Music built into the Music tab, with home, explore, search, artist and album pages, radio, related songs and synced lyrics; a shorter first-run setup with an optional account; SCANCORE is now licensed under the GPL, version 3 or later.</p>
+      </description>
+    </release>
+    <release version="3.5.0" date="2026-12-19">
+      <description>
+        <p>Shows and films with Simkl tracking, intro and credit skips and on-device subtitle sync; redesigned Settings and Music with music extension home views and radio; MangaBaka tracking and import; Downloaded and Unread library filters.</p>
+      </description>
+    </release>
+    <release version="3.4.8" date="2026-12-18">
+      <description>
+        <p>Search from the phone tab bar, open the music player in place, keep the bar clear of the keyboard, set its corners separately, and keep titles on hold out of Continue Reading.</p>
+      </description>
+    </release>
+    <release version="3.4.7" date="2026-12-18">
+      <description>
+        <p>A floating tab bar on phones, download queue pause and Wi-Fi only downloads, download ahead, searchable notes, linked editions, saved searches and daily library copies.</p>
+      </description>
+    </release>
+    <release version="3.4.6" date="2026-12-16">
+      <description>
+        <p>Choose larger covers for each library section and reduce layout work during Android fullscreen rotation.</p>
+      </description>
+    </release>
+    <release version="3.4.5" date="2026-12-14">
+      <description>
+        <p>Large library uploads resume in smaller batches, with priority for reading and watch progress. Video freeze reports now include decoder details.</p>
+      </description>
+    </release>
+    <release version="3.4.4" date="2026-12-13">
+      <description>
+        <p>Android now finds EPUBs in selected folders and refreshes the novel list when folders change.</p>
+      </description>
+    </release>
+    <release version="3.4.3" date="2026-12-13">
+      <description>
+        <p>Open EPUBs directly from the Android file picker and keep reading after picker access expires.</p>
+      </description>
+    </release>
+    <release version="3.4.2" date="2026-12-12">
+      <description>
+        <p>Turn back into the previous chapter at its last page, zoom out in the vertical strip, and smoother zooming, taps and reader menus.</p>
+      </description>
+    </release>
+    <release version="3.4.1" date="2026-12-12">
+      <description>
+        <p>Compare comic sources in tabs, start auto-scroll from the reader header, and load recently updated LNReader plugins again.</p>
+      </description>
+    </release>
+    <release version="3.4.0" date="2026-12-12">
+      <description>
+        <p>Resize comic strips by percentage, see watch status on anime covers, and open exported EPUBs by dropping them on the window. Source matches appear as they arrive.</p>
+      </description>
+    </release>
+    <release version="3.3.2" date="2026-12-10">
+      <description>
+        <p>Fill full-screen strips beside camera cutouts and fix an Android crash on wake.</p>
+      </description>
+    </release>
+    <release version="3.3.1" date="2026-12-08">
+      <description>
+        <p>Watch in picture-in-picture on Windows, choose a video player, and adjust Home spacing.</p>
+      </description>
+    </release>
+    <release version="3.2.2" date="2026-12-07">
+      <description>
+        <p>Follow profiles, hear external audio tracks, and browse updated extension feeds.</p>
+      </description>
+    </release>
+    <release version="3.2.1" date="2026-12-06">
+      <description>
+        <p>Fixes for video playback, comic extensions, and profile pictures, plus an optional Shows catalogue.</p>
+      </description>
+    </release>
+    <release version="3.2.0" date="2026-12-06">
+      <description>
+        <p>Share reader profiles, manage friends and privacy, and open installed anime sources with the correct support files on Android.</p>
+      </description>
+    </release>
+    <release version="3.1.1" date="2026-12-05">
+      <description>
+        <p>Panel by panel reading, profiles for everyone on one device, editable series details, chapters that stay when a source removes them, preferred scan groups, comments shared by every source of a comic, extensions that set themselves up from your other devices or a shared link, much smaller downloads and smooth scrolling on phones.</p>
+      </description>
+    </release>
+    <release version="3.1.0" date="2026-12-04">
+      <description>
+        <p>Hide or erase ads and banners in pages, animated GIF and WebP pages, avatar frames and titles, time spent in each series, suggestions of what to read next, and sheets on phones that open again.</p>
+      </description>
+    </release>
+    <release version="3.0.1" date="2026-12-04">
+      <description>
+        <p>Reading and watching come from extensions only, downloading many chapters or episodes at once, switching search modes without a stall, the search bar above the keyboard on phones, your own font for the whole app, a clean start, and installs that repair themselves.</p>
+      </description>
+    </release>
+    <release version="3.0.0" date="2026-12-04">
+      <description>
+        <p>Search the catalogue, every source or the sources you pick, translated pages that look drawn on in every language, Windows updates that stick, magnify where you hold and dialogs that fit on phones</p>
+      </description>
+    </release>
+    <release version="2.20.0" date="2026-12-03">
+      <description>
+        <p>A Feed of what your extensions just released, Comix and Weeb Central work again, your theme follows you to every device, tidier filters and zoom in the long strip</p>
+      </description>
+    </release>
+    <release version="2.19.0" date="2026-11-29">
+      <description>
+        <p>Faster, site-friendly library checks that no longer stall searches, library covers that stay when the image cache is cleared, no more freezes coming back to the app on Android, and NovelList tracking</p>
+      </description>
+    </release>
+    <release version="2.18.1" date="2026-11-19">
+      <description>
+        <p>Novel chapter downloads are spaced out so sites no longer turn some away</p>
+      </description>
+    </release>
+    <release version="2.18.0" date="2026-11-19">
+      <description>
+        <p>The Comics page browses like Comick, with See all on every list that loads more as you scroll, iPhone and iPad builds, and no more freezes on the Downloads page.</p>
+      </description>
+    </release>
+    <release version="2.17.0" date="2026-11-07">
+      <description>
+        <p>A third look: Glass, liquid glass over your art, with your last comic, novel or anime behind each section.</p>
+      </description>
+    </release>
+    <release version="2.16.24" date="2026-11-07">
+      <description>
+        <p>Music in the Retro look is a hub of its own, like Windows Phone's music hub.</p>
+      </description>
+    </release>
+    <release version="2.16.23" date="2026-11-06">
+      <description>
+        <p>New chapters can be cleared without reading them, and sites' own search filters are on the Comics page.</p>
+      </description>
+    </release>
+    <release version="2.16.22" date="2026-11-06">
+      <description>
+        <p>The Comics page keeps its sites in one Sources menu instead of a chip each.</p>
+      </description>
+    </release>
+    <release version="2.16.21" date="2026-11-06">
+      <description>
+        <p>Updating from inside the app works on Windows again, and SCANCORE no longer freezes there for minutes at a time.</p>
+      </description>
+    </release>
+    <release version="2.16.20" date="2026-11-06">
+      <description>
+        <p>Covers no longer stay stuck loading: they ask again by themselves.</p>
+      </description>
+    </release>
+    <release version="2.16.19" date="2026-11-06">
+      <description>
+        <p>Missing covers come back by themselves instead of staying blank, and AVIF covers show on Android 9 to 11.</p>
+      </description>
+    </release>
+    <release version="2.16.18" date="2026-11-06">
+      <description>
+        <p>Covers and pages in AVIF show on Windows and macOS.</p>
+      </description>
+    </release>
+    <release version="2.16.17" date="2026-11-06">
+      <description>
+        <p>Single anime episodes can be marked watched, downloads are grouped by series, and on Android new chapters and episodes are notified while the app is closed.</p>
+      </description>
+    </release>
+    <release version="2.16.16" date="2026-11-05">
+      <description>
+        <p>A tap opens a series again instead of its options, which stay on long press and right click. Includes the security fixes of 2.16.15, which was never published.</p>
+      </description>
+    </release>
+    <release version="2.16.15" date="2026-11-04">
+      <description>
+        <p>Security fixes: plugins, casting and comments from others can no longer reach your account or your network, updates install only when signed, and your scancore.onl account can be deleted from Settings → Account.</p>
+      </description>
+    </release>
+    <release version="2.16.14" date="2026-11-03">
+      <description>
+        <p>Cleared history no longer comes back with sync, and a long press or right click on any series opens its options, including Remove from history.</p>
+      </description>
+    </release>
+    <release version="2.16.13" date="2026-11-03">
+      <description>
+        <p>Aniyomi backups import in moments and keep every anime on the extension it came from.</p>
+      </description>
+    </release>
+    <release version="2.16.12" date="2026-11-03">
+      <description>
+        <p>Keiyoushi extensions work again on computers, notifications for new episodes, a music library, a Retro music player, studio pages and your own greeting on Home.</p>
+      </description>
+    </release>
+    <release version="2.16.11" date="2026-10-30">
+      <description>
+        <p>Extensions that read a site in a web view offer the site's human check for the page that needs it, and friends see the anime you watch.</p>
+      </description>
+    </release>
+    <release version="2.16.9" date="2026-10-30">
+      <description>
+        <p>Edit, delete and report comments; deleting a comment and unfollowing a friend work again.</p>
+      </description>
+    </release>
+    <release version="2.16.8" date="2026-10-30">
+      <description>
+        <p>A series moved to another source stays there: Continue reading no longer shows the old source again after a sync.</p>
+      </description>
+    </release>
+    <release version="2.16.7" date="2026-10-30">
+      <description>
+        <p>Signing out takes your library off the device so a new account starts empty, Continue opens the chapter where you stopped, browser checks block redirecting ads and pop-ups, MangaDex finds adult titles when allowed, and replies to your comments arrive as notifications.</p>
+      </description>
+    </release>
+    <release version="2.16.6" date="2026-10-30">
+      <description>
+        <p>A new Latest page: this week's trending comics, anime and novels on scancore.onl, and the newest comments and reviews as they are posted.</p>
+      </description>
+    </release>
+    <release version="2.16.5" date="2026-10-29">
+      <description>
+        <p>Short swipes on phones scroll instead of tapping what is under the finger. Downloading an episode no longer closes the app, anime can be downloaded from their own page, and Aniyomi backups bring anime in as anime.</p>
+      </description>
+    </release>
+    <release version="2.16.4" date="2026-10-27">
+      <description>
+        <p>Forgot your password? Get a 6-digit code by email and choose a new password without leaving the app. Passwords from known data breaches are refused, and the sign-in form moves smoothly between its steps.</p>
+      </description>
+    </release>
+    <release version="2.16.3" date="2026-10-27">
+      <description>
+        <p>Copy, save or share a comic page from the reader, and pin the extensions and sources you use most so they come first.</p>
+      </description>
+    </release>
+    <release version="2.16.2" date="2026-10-27">
+      <description>
+        <p>Anime fixes: Continue lists every show you are still watching, anime opened from the Library load their page again, covers that AniList replaced come back, and a long list of servers in the player folds into one menu.</p>
+      </description>
+    </release>
+    <release version="2.16.1" date="2026-10-27">
+      <description>
+        <p>Echo music extensions under Music, series and anime pages that keep their place when you switch between chapters, reviews and discussion, no crash report when the Android app closes itself, and a strip reader scroll bar that follows the page.</p>
+      </description>
+    </release>
+    <release version="2.16.0" date="2026-10-27">
+      <description>
+        <p>CloudStream extensions under Anime, your own OPDS catalogues and Jellyfin server as sources, FB2 and MOBI books, a home-screen widget on Android, music in the system's media controls, a redone Wrapped and a steadier strip reader.</p>
+      </description>
+    </release>
+    <release version="2.15.0" date="2026-10-26">
+      <description>
+        <p>Music: anime openings and endings from AnimeThemes, your own music files and music extensions, with synced lyrics you can tap to jump to, a queue, a mini player that keeps going while you read, and the song's video beside its words.</p>
+      </description>
+    </release>
+    <release version="2.14.1" date="2026-10-26">
+      <description>
+        <p>Fixes the Android player's picture freezing when the next episode starts on some phones.</p>
+      </description>
+    </release>
+    <release version="2.14.0" date="2026-10-26">
+      <description>
+        <p>A new welcome: real covers, a choice of comics, novels and anime that the tabs follow, Mihon, Tachiyomi, Komikku, Aniyomi and LNReader libraries brought over in one step, a live preview of the look, and a sample chapter to try the reader on.</p>
+      </description>
+    </release>
+    <release version="2.13.2" date="2026-10-26">
+      <description>
+        <p>Comick's search filters on the Comics page (genres and tags to include or leave out, status, type, years, rating and more), and Anime4K's Best sharpening drawn correctly on Linux.</p>
+      </description>
+    </release>
+    <release version="2.13.1" date="2026-10-25">
+      <description>
+        <p>Back closes the anime player's own menu before the player, and goes to the previous step on the welcome screens. Sources show their catalogue right below the source chips.</p>
+      </description>
+    </release>
+    <release version="2.13.0" date="2026-10-25">
+      <description>
+        <p>Friends and lists shared by link, reactions on a page, two readers side by side, natural voices and page translation that work offline on the computer, sharper downloaded scans, key profiles per series, and glass menus.</p>
+      </description>
+    </release>
+    <release version="2.12.3" date="2026-10-25">
+      <description>
+        <p>Fixes pages that could stay empty in the Retro look, such as Settings.</p>
+      </description>
+    </release>
+    <release version="2.12.2" date="2026-10-25">
+      <description>
+        <p>Fixes pages and readers that could open empty in 2.12.1, and makes Settings and the player work with a TV's remote. Includes everything from 2.12.1.</p>
+      </description>
+    </release>
+    <release version="2.12.1" date="2026-10-24">
+      <description>
+        <p>The Windows Phone look is now called Retro, and its animations stay smooth while pages load. Translation reads a comic as one story and has a language picker in the reader. Fixes a player freeze after the next episode.</p>
+      </description>
+    </release>
+    <release version="2.12.0" date="2026-10-24">
+      <url type="details">https://github.com/medium-gh/scancore/blob/main/CHANGELOG.md#2120--2026-10-24</url>
+      <description>
+        <p>A Windows Phone (Metro) look, comic pages translated over the page, watch parties, your own Komga, Kavita and Suwayomi servers as sources, webtoons that run on into the next chapter, auto-scroll, a rebuilt read-aloud, novels as EPUB, and scrolling and flings that keep up with your fingers.</p>
+      </description>
+    </release>
+    <release version="2.11.0" date="2026-10-24">
+      <url type="details">https://github.com/medium-gh/scancore/blob/main/CHANGELOG.md#2110--2026-10-24</url>
+      <description>
+        <p>Mihon and Komikku downloads read where they are, as downloads of your library's chapters, an anime player that no longer turns into an ad site on Android, a comic progress bar with several looks and your own colours, web views for extensions on computers, easier extension updates and browsing, and extensions in All sources search.</p>
+      </description>
+    </release>
+    <release version="2.10.0" date="2026-10-23">
+      <url type="details">https://github.com/medium-gh/scancore/blob/main/CHANGELOG.md#2100--2026-10-23</url>
+      <description>
+        <p>Built-in lists you can rename, reorder and hide, Komikku and TachiyomiSY backups, an anime player that no longer closes when pressed, with one settings panel, fit modes and touch gestures, smoother scrolling on slow phones, and chapters from newer Keiyoushi extensions.</p>
+      </description>
+    </release>
+    <release version="2.9.0" date="2026-10-23">
+      <url type="details">https://github.com/medium-gh/scancore/blob/main/CHANGELOG.md#290--2026-10-23</url>
+      <description>
+        <p>Mihon backups that bring back everything (lists in order, history, pages, chapter and reader settings, repositories and extensions), Kagane as a built-in source, a chapter grid with Volumes, Chapters and Extras tabs, hold-to-zoom in the comic reader, and fixes for extensions on computers and settings lost on restart.</p>
+      </description>
+    </release>
+    <release version="2.8.0" date="2026-10-23">
+      <url type="details">https://github.com/medium-gh/scancore/blob/main/CHANGELOG.md#280--2026-10-23</url>
+      <description>
+        <p>Your own library lists, a preferred quality and audio (dubs) for anime, a quality menu in the player, the screen kept on while watching and reading, one scrolling chapter list, and extensions working again on computers.</p>
+      </description>
+    </release>
+    <release version="2.7.1" date="2026-10-21">
+      <url type="details">https://github.com/medium-gh/scancore/blob/main/CHANGELOG.md#271--2026-10-21</url>
+      <description>
+        <p>Android status bar icons follow SCANCORE's theme instead of the phone's light or dark mode.</p>
+      </description>
+    </release>
+    <release version="2.7.0" date="2026-10-21">
+      <url type="details">https://github.com/medium-gh/scancore/blob/main/CHANGELOG.md#270--2026-10-21</url>
+      <description>
+        <p>Anime keeps working while AniList is down, with Kitsu and ani.zip standing in. Sharper comic pages and webtoons, a full screen button in the player, and an image cache that keeps what you are reading.</p>
+      </description>
+    </release>
+    <release version="2.3.5" date="2026-10-21">
+      <url type="details">https://github.com/medium-gh/scancore/blob/main/CHANGELOG.md#235--2026-10-21</url>
+      <description>
+        <p>Extension anime plays again, including servers that disguise their videos as pictures, and AniZone loads on desktop.</p>
+      </description>
+    </release>
+    <release version="2.3.4" date="2026-10-21">
+      <url type="details">https://github.com/medium-gh/scancore/blob/main/CHANGELOG.md#234--2026-10-21</url>
+      <description>
+        <p>The anime spotlight can be swiped: the slide follows your finger and a quick flick changes the title.</p>
+      </description>
+    </release>
+    <release version="2.3.3" date="2026-10-21">
+      <url type="details">https://github.com/medium-gh/scancore/blob/main/CHANGELOG.md#233--2026-10-21</url>
+      <description>
+        <p>On phones the readers' top bar no longer slides over the status bar when it hides, both readers draw under the status bar with their controls below it, and the novel's title gets its own row under the reader's buttons.</p>
+      </description>
+    </release>
+    <release version="2.3.2" date="2026-10-21">
+      <url type="details">https://github.com/medium-gh/scancore/blob/main/CHANGELOG.md#232--2026-10-21</url>
+      <description>
+        <p>Settings → Sources opens and scrolls quickly again, listing the built-in sources a dozen at a time with a search, and other long lists (source chips, Add a section, moving several series, Library health, comments and reviews) only build what is on screen.</p>
+      </description>
+    </release>
+    <release version="2.3.1" date="2026-10-21">
+      <url type="details">https://github.com/medium-gh/scancore/blob/main/CHANGELOG.md#231--2026-10-21</url>
+      <description>
+        <p>Read from looks a title up on the built-in sources only and asks your extensions one at a time when you pick one; its list scrolls and opens from the bottom on phones. Buttons and choices no longer spill out of their cards on phones, a startup crash on systems whose Qt hashes through OpenSSL 3 is fixed, and the cookies of scancore.onl and your sync server are never shared with extensions.</p>
+      </description>
+    </release>
+    <release version="2.3.0" date="2026-10-21">
+      <url type="details">https://github.com/medium-gh/scancore/blob/main/CHANGELOG.md#230--2026-10-21</url>
+      <description>
+        <p>One story across comic, novel and anime: a series page shows its other forms with your progress, anime pages say where the comic or novel goes on after each season (suggested and voted on by readers), and Home offers to continue the story. Upcoming shows what comes out next in your library, Library health finds sources that stopped and series saved twice, and Kitsu, MangaUpdates and Bangumi join the trackers. Titles can be looked up on your extensions, and Home sections can be removed or added from extensions.</p>
+      </description>
+    </release>
+    <release version="2.2.1" date="2026-10-21">
+      <url type="details">https://github.com/medium-gh/scancore/blob/main/CHANGELOG.md#221--2026-10-21</url>
+      <description>
+        <p>Adding a second repository no longer closes SCANCORE, and repository links work in every form (GitHub pages, owner/name, raw folders, LNReader plugin lists, several at once). AniList connects inside the app, watching updates trackers reliably, Continue watching shows the right episode and leaves out planned and finished series, and crash reports can be shared.</p>
+      </description>
+    </release>
+    <release version="2.2.0" date="2026-10-21">
+      <url type="details">https://github.com/medium-gh/scancore/blob/main/CHANGELOG.md#220--2026-10-21</url>
+      <description>
+        <p>SCANCORE Wrapped for your year in comics, novels and anime; live progress between your devices and Continue on another device; anime downloads; casting to Chromecasts and smart TVs; opening episodes in another player; subtitle style and Anime4K sharpening; an e-ink mode; SCANCORE's own video player in the Flatpak; and the interface in Polish, Thai, Filipino and Hindi.</p>
+      </description>
+    </release>
+    <release version="2.1.1" date="2026-10-21">
+      <url type="details">https://github.com/medium-gh/scancore/blob/main/CHANGELOG.md#211--2026-10-21</url>
+      <description>
+        <p>Keiyoushi extensions run again, Cloudflare checks pass by themselves as in Mihon (with one tap at most when a site insists), repositories can be added without installing anything and extensions install in the background, installed extensions can be searched, and opening a check no longer closes SCANCORE on some Linux computers.</p>
+      </description>
+    </release>
+    <release version="2.1.0" date="2026-10-20">
+      <url type="details">https://github.com/medium-gh/scancore/blob/main/CHANGELOG.md#210--2026-10-20</url>
+      <description>
+        <p>Move series to another source, update rules and automatic downloads, chapter bookmarks and filters, incognito mode and an app lock, a colour filter, split spreads, tap zones and volume keys in the comic reader, exact restores of Aniyomi and LNReader backups, themes that carry your whole look, AVIF images, and faster long novel chapters.</p>
+      </description>
+    </release>
+    <release version="2.0.1" date="2026-10-20">
+      <url type="details">https://github.com/medium-gh/scancore/blob/main/CHANGELOG.md#201--2026-10-20</url>
+      <description>
+        <p>"Read from" on Windows finds series under the other names a source lists them by again, and Kakao Page joins the Korean comic sources with every episode it shows without an account.</p>
+      </description>
+    </release>
+    <release version="2.0.0" date="2026-10-20">
+      <url type="details">https://github.com/medium-gh/scancore/blob/main/CHANGELOG.md#200--2026-10-20</url>
+      <description>
+        <p>Comics, novels and anime from the extensions you already use, a built-in video player, pages you arrange yourself, the interface in fourteen more languages and sources in your language, including official webtoon editions in eight languages. A library per media with categories and favourites, notifications, read aloud for novels, full-screen reading, backups for Mihon, a licences screen and a much faster app.</p>
+      </description>
+    </release>
+    <release version="1.5.0" date="2026-10-19">
+      <url type="details">https://github.com/medium-gh/scancore/blob/main/CHANGELOG.md#150--2026-10-19</url>
+      <description>
+        <p>Comics in Spanish from MangaDex (Español), ManhwaWeb, InManga, LeerCapitulo and MangaOni. Settings shows each source's language and can keep "All sources" to one, and the welcome screen starts with the interface language. Titles match with or without accents, Spanish chapter numbers are read correctly, and MangaDex comics are tracked on AniList and MyAnimeList by the ids MangaDex gives. Episodes open again from an anime's page, and on Android the keyboard's Enter key searches.</p>
+      </description>
+    </release>
+    <release version="1.4.0" date="2026-10-19">
+      <url type="details">https://github.com/medium-gh/scancore/blob/main/CHANGELOG.md#140--2026-10-19</url>
+      <description>
+        <p>Comics are found through Comick's catalogue, with its trending, popular and new shelves on the Comics page. Comments and reviews from scancore.onl now appear in the app for comics, novels and anime, and you can post them. Chapter lists show ten chapters at a time with a search, the comic reader's page bar is back at the left edge, and creating a scancore.onl account asks for an access code.</p>
+      </description>
+    </release>
+    <release version="1.3.0" date="2026-10-18">
+      <url type="details">https://github.com/medium-gh/scancore/blob/main/CHANGELOG.md#130--2026-10-18</url>
+      <description>
+        <p>Adds an Activity page with your year in review, sync through your own server, WebDAV or a folder, comics and books from your own files, search through Comick's catalogue, AniList, MyAnimeList and Comick tracking, library imports from Mihon, AniList, MyAnimeList and Comick, two-page spreads, page trimming and zoom in the comic reader, a theme gallery, and Spanish, French, Brazilian Portuguese and Indonesian. Also fixes parts of the app working on separate copies of the library and account.</p>
+      </description>
+    </release>
+    <release version="1.2.0" date="2026-10-18">
+      <url type="details">https://github.com/medium-gh/scancore/blob/main/CHANGELOG.md#120--2026-10-18</url>
+      <description>
+        <p>Anime plays on every desktop again, including in the Flatpak. Adds custom themes with a colour wheel, background pictures and GIFs, transparency and shareable .sct theme files, navigation styles, changeable shortcuts, a reorganised Settings, a Continue card on Home, library sorting and recent searches, with lighter sync and many fixes.</p>
+      </description>
+    </release>
+    <release version="1.1.0" date="2026-10-17">
+      <url type="details">https://github.com/medium-gh/scancore/blob/main/CHANGELOG.md#110--2026-10-17</url>
+      <description>
+        <p>Improves comic and novel reading controls, Android navigation, phone layouts and account progress sync. Adds redesigned settings, faster resume, network retries and configurable image cache size.</p>
+      </description>
+    </release>
+    <release version="1.0.0" date="2026-10-16">
+      <url type="details">https://github.com/medium-gh/scancore/blob/main/CHANGELOG.md#100--2026-10-16</url>
+      <description>
+        <p>First Flatpak-ready release of SCANCORE, with comics, novels and anime, a local library, reading history, offline downloads, and the latest desktop and phone layout improvements.</p>
+      </description>
+    </release>
+  </releases>
+  <content_rating type="oars-1.1">
+    <content_attribute id="violence-cartoon">moderate</content_attribute>
+    <content_attribute id="violence-fantasy">moderate</content_attribute>
+    <content_attribute id="sex-nudity">mild</content_attribute>
+  </content_rating>
+</component>

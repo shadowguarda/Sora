@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Sora's window before its first frame: AMOLED near-black background
+         instead of the system white, and edge-to-edge system bars. -->
+    <style name="ScancoreTheme" parent="@android:style/Theme.DeviceDefault.NoActionBar">
+        <item name="android:windowBackground">@color/scancore_window</item>
+        <item name="android:colorBackground">@color/scancore_window</item>
+        <item name="android:windowDrawsSystemBarBackgrounds">true</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
+    <color name="scancore_window">#050508</color>
+</resources>

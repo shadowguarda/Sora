@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=SCANCORE
+GenericName=Comic, novel and anime reader
+Comment=Read comics and novels and watch anime on your own machine
+Exec=scancore %U
+Icon=com.mediumdev.scancore
+Terminal=false
+Categories=Graphics;Viewer;
+Keywords=manga;manhwa;webtoon;novel;anime;reader;
+StartupWMClass=SCANCORE
+MimeType=application/x-scancore-theme;application/vnd.comicbook+zip;application/vnd.comicbook-rar;application/epub+zip;application/x-fictionbook+xml;application/x-zip-compressed-fb2;application/x-mobipocket-ebook;application/vnd.amazon.mobi8-ebook;x-scheme-handler/scancore;x-scheme-handler/tachiyomi;x-scheme-handler/mihon;x-scheme-handler/aniyomi;x-scheme-handler/lnreader;x-scheme-handler/cloudstreamrepo;

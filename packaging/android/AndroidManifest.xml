@@ -1,0 +1,455 @@
+<?xml version="1.0"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="io.github.shadowguarda.sora"
+    android:installLocation="auto"
+    android:versionCode="-- %%INSERT_VERSION_CODE%% --"
+    android:versionName="-- %%INSERT_VERSION_NAME%% --">
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- In-app updates: open the downloaded APK in the system installer. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!-- Asking to run unrestricted in the background (library update
+         checks, downloads, reading aloud); the reader answers in the
+         system's own dialog. -->
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+    <!-- Notifications for new chapters, announcements and updates
+         (Android 13+ asks the reader). -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Fingerprint or face for the app lock. -->
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
+    <!-- The TV home screen's "continue watching" row (TvRow). -->
+    <uses-permission android:name="com.android.providers.tv.permission.WRITE_EPG_DATA" />
+    <!-- Casting: finding TVs, Chromecasts and Rokus on the Wi-Fi (SSDP, mDNS). -->
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
+    <!-- Reading aloud with the screen off: a media-playback service with
+         controls on the lock screen (ReadAloudService). -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+    <!-- Downloads that go on once SCANCORE leaves the screen
+         (DownloadWork): a transfer on Android 14 and later, a service
+         before. -->
+    <uses-permission android:name="android.permission.RUN_USER_INITIATED_JOBS" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- Library update checks carry on after a restart (LibraryCheckJob). -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- %%INSERT_PERMISSIONS -->
+    <!-- Reading novels aloud: Android 11+ only lets apps see the
+         text-to-speech engines they declare they look for. -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <category android:name="android.intent.category.BROWSABLE" />
+            <data android:scheme="https" />
+        </intent>
+        <!-- Other players, including Web Video Caster (Android 11+ hides
+             packages unless the app queries their intent). -->
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <category android:name="android.intent.category.DEFAULT" />
+            <data android:mimeType="video/*" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <category android:name="android.intent.category.DEFAULT" />
+            <data android:mimeType="application/x-mpegURL" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <category android:name="android.intent.category.DEFAULT" />
+            <data android:mimeType="video/mp4" />
+        </intent>
+        <package android:name="com.instantbits.cast.webvideo" />
+        <intent>
+            <action android:name="android.intent.action.OPEN_DOCUMENT_TREE" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>
+        <!-- Dictionaries and translators, for a word in a novel. -->
+        <intent>
+            <action android:name="android.intent.action.PROCESS_TEXT" />
+            <data android:mimeType="text/plain" />
+        </intent>
+    </queries>
+    <!-- Android TV: SCANCORE runs there with the remote (no touch screen
+         needed) and shows in the TV's launcher. -->
+    <uses-feature android:name="android.software.leanback" android:required="false" />
+    <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
+    <!-- %%INSERT_FEATURES -->
+    <supports-screens
+        android:anyDensity="true"
+        android:largeScreens="true"
+        android:normalScreens="true"
+        android:smallScreens="true" />
+    <application
+        android:name="io.github.shadowguarda.sora.Launch"
+        android:hardwareAccelerated="true"
+        android:label="Sora"
+        android:icon="@mipmap/ic_launcher"
+        android:banner="@drawable/tv_banner"
+        android:enableOnBackInvokedCallback="false"
+        android:usesCleartextTraffic="false"
+        android:allowBackup="true"
+        android:fullBackupContent="@xml/backup_rules"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupOnly="false">
+        <activity
+            android:name="io.github.shadowguarda.sora.Main"
+            android:theme="@style/ScancoreTheme"
+            android:configChanges="orientation|uiMode|screenLayout|screenSize|smallestScreenSize|layoutDirection|locale|fontScale|keyboard|keyboardHidden|navigation|mcc|mnc|density"
+            android:label="Sora"
+            android:launchMode="singleTop"
+            android:supportsPictureInPicture="true"
+            android:enableOnBackInvokedCallback="true"
+            android:screenOrientation="unspecified"
+            android:windowSoftInputMode="adjustNothing"
+            android:exported="true">
+            <!-- One-tap "add repository" links from repository pages, and
+                 SCANCORE's own links. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="scancore.onl" android:pathPrefix="/u/" />
+                <data android:scheme="https" android:host="scancore.onl" android:pathPrefix="/lists/" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="sora" />
+                <data android:scheme="tachiyomi" />
+                <data android:scheme="mihon" />
+                <data android:scheme="aniyomi" />
+                <data android:scheme="lnreader" />
+                <data android:scheme="cloudstreamrepo" />
+            </intent-filter>
+
+          <meta-data
+                android:name="android.app.lib_name"
+                android:value="-- %%INSERT_APP_LIB_NAME%% --" />
+
+          <meta-data
+                android:name="android.app.arguments"
+                android:value="-- %%INSERT_APP_ARGUMENTS%% --" />
+
+          <!-- Keep Qt's event loop running when SCANCORE leaves the screen
+               (Qt stops it by default), so library update checks,
+               downloads and announcements carry on in the background. -->
+          <meta-data
+                android:name="android.app.background_running"
+                android:value="true" />
+        </activity>
+        <!-- The icons on the home screen: one is on at a time (AppIcon.java,
+             pictures by tools/icons/app-icons.mjs). The first has the name
+             the screen above had before 4.0.1, which shortcuts on home
+             screens still open. Each repeats what Qt reads to start. -->
+        <activity-alias
+            android:name="org.qtproject.qt.android.bindings.QtActivity"
+            android:targetActivity="io.github.shadowguarda.sora.Main"
+            android:label="Sora"
+            android:icon="@mipmap/ic_launcher"
+            android:enabled="true"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.lib_name"
+                android:value="-- %%INSERT_APP_LIB_NAME%% --" />
+            <meta-data
+                android:name="android.app.arguments"
+                android:value="-- %%INSERT_APP_ARGUMENTS%% --" />
+            <meta-data
+                android:name="android.app.background_running"
+                android:value="true" />
+        </activity-alias>
+        <activity-alias
+            android:name="io.github.shadowguarda.sora.IconWhite"
+            android:targetActivity="io.github.shadowguarda.sora.Main"
+            android:label="Sora"
+            android:icon="@mipmap/ic_launcher_white"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.lib_name"
+                android:value="-- %%INSERT_APP_LIB_NAME%% --" />
+            <meta-data
+                android:name="android.app.arguments"
+                android:value="-- %%INSERT_APP_ARGUMENTS%% --" />
+            <meta-data
+                android:name="android.app.background_running"
+                android:value="true" />
+        </activity-alias>
+        <activity-alias
+            android:name="io.github.shadowguarda.sora.IconPaper"
+            android:targetActivity="io.github.shadowguarda.sora.Main"
+            android:label="Sora"
+            android:icon="@mipmap/ic_launcher_paper"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.lib_name"
+                android:value="-- %%INSERT_APP_LIB_NAME%% --" />
+            <meta-data
+                android:name="android.app.arguments"
+                android:value="-- %%INSERT_APP_ARGUMENTS%% --" />
+            <meta-data
+                android:name="android.app.background_running"
+                android:value="true" />
+        </activity-alias>
+        <activity-alias
+            android:name="io.github.shadowguarda.sora.IconRed"
+            android:targetActivity="io.github.shadowguarda.sora.Main"
+            android:label="Sora"
+            android:icon="@mipmap/ic_launcher_red"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.lib_name"
+                android:value="-- %%INSERT_APP_LIB_NAME%% --" />
+            <meta-data
+                android:name="android.app.arguments"
+                android:value="-- %%INSERT_APP_ARGUMENTS%% --" />
+            <meta-data
+                android:name="android.app.background_running"
+                android:value="true" />
+        </activity-alias>
+        <activity-alias
+            android:name="io.github.shadowguarda.sora.IconBlue"
+            android:targetActivity="io.github.shadowguarda.sora.Main"
+            android:label="Sora"
+            android:icon="@mipmap/ic_launcher_blue"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.lib_name"
+                android:value="-- %%INSERT_APP_LIB_NAME%% --" />
+            <meta-data
+                android:name="android.app.arguments"
+                android:value="-- %%INSERT_APP_ARGUMENTS%% --" />
+            <meta-data
+                android:name="android.app.background_running"
+                android:value="true" />
+        </activity-alias>
+        <activity-alias
+            android:name="io.github.shadowguarda.sora.IconYellow"
+            android:targetActivity="io.github.shadowguarda.sora.Main"
+            android:label="Sora"
+            android:icon="@mipmap/ic_launcher_yellow"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.lib_name"
+                android:value="-- %%INSERT_APP_LIB_NAME%% --" />
+            <meta-data
+                android:name="android.app.arguments"
+                android:value="-- %%INSERT_APP_ARGUMENTS%% --" />
+            <meta-data
+                android:name="android.app.background_running"
+                android:value="true" />
+        </activity-alias>
+        <activity-alias
+            android:name="io.github.shadowguarda.sora.IconDots"
+            android:targetActivity="io.github.shadowguarda.sora.Main"
+            android:label="Sora"
+            android:icon="@mipmap/ic_launcher_dots"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.lib_name"
+                android:value="-- %%INSERT_APP_LIB_NAME%% --" />
+            <meta-data
+                android:name="android.app.arguments"
+                android:value="-- %%INSERT_APP_ARGUMENTS%% --" />
+            <meta-data
+                android:name="android.app.background_running"
+                android:value="true" />
+        </activity-alias>
+        <activity-alias
+            android:name="io.github.shadowguarda.sora.IconComic"
+            android:targetActivity="io.github.shadowguarda.sora.Main"
+            android:label="Sora"
+            android:icon="@mipmap/ic_launcher_comic"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.lib_name"
+                android:value="-- %%INSERT_APP_LIB_NAME%% --" />
+            <meta-data
+                android:name="android.app.arguments"
+                android:value="-- %%INSERT_APP_ARGUMENTS%% --" />
+            <meta-data
+                android:name="android.app.background_running"
+                android:value="true" />
+        </activity-alias>
+
+        <!-- SCANCORE started again on another profile (Relaunch.java), from a
+             process of its own. -->
+        <activity
+            android:name="io.github.shadowguarda.sora.Relaunch"
+            android:process=":relaunch"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar"
+            android:excludeFromRecents="true"
+            android:exported="false" />
+
+        <!-- Sites' browser checks, in Android's web view. -->
+        <activity
+            android:name="io.github.shadowguarda.sora.BrowserCheck"
+            android:configChanges="orientation|screenLayout|screenSize|smallestScreenSize|keyboard|keyboardHidden|navigation|density|uiMode"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar"
+            android:exported="false" />
+
+        <!-- Google's sign-in for YouTube Music. -->
+        <activity
+            android:name="io.github.shadowguarda.sora.SignIn"
+            android:configChanges="orientation|screenLayout|screenSize|smallestScreenSize|keyboard|keyboardHidden|navigation|density|uiMode"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar"
+            android:excludeFromRecents="true"
+            android:exported="false" />
+
+        <!-- The home-screen widget: Continue, and new chapters. -->
+        <receiver
+            android:name="io.github.shadowguarda.sora.HomeWidget"
+            android:label="Sora"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/scancore_widget_info" />
+        </receiver>
+
+        <service
+            android:name="io.github.shadowguarda.sora.ReadAloudService"
+            android:foregroundServiceType="mediaPlayback"
+            android:exported="false" />
+
+        <!-- Library update checks while SCANCORE is closed: the system's
+             job, and SCANCORE without a window in a process of its own. -->
+        <service
+            android:name="io.github.shadowguarda.sora.LibraryCheckJob"
+            android:permission="android.permission.BIND_JOB_SERVICE"
+            android:exported="false" />
+        <service
+            android:name="io.github.shadowguarda.sora.LibraryCheckService"
+            android:process=":check"
+            android:exported="false">
+            <meta-data
+                android:name="android.app.lib_name"
+                android:value="-- %%INSERT_APP_LIB_NAME%% --" />
+            <meta-data
+                android:name="android.app.arguments"
+                android:value="--library-check" />
+        </service>
+
+        <!-- The buttons on an episode's small window. -->
+        <receiver
+            android:name="io.github.shadowguarda.sora.Pip"
+            android:exported="false" />
+
+        <!-- The buttons on notifications about new chapters. -->
+        <receiver
+            android:name="io.github.shadowguarda.sora.NoticeAction"
+            android:exported="false" />
+
+        <!-- Downloads once SCANCORE has left the screen, and SCANCORE without
+             a window to go on with them after it was swiped away. -->
+        <receiver
+            android:name="io.github.shadowguarda.sora.DownloadWork"
+            android:exported="false" />
+        <service
+            android:name="io.github.shadowguarda.sora.DownloadJob"
+            android:permission="android.permission.BIND_JOB_SERVICE"
+            android:exported="false" />
+        <service
+            android:name="io.github.shadowguarda.sora.DownloadService"
+            android:foregroundServiceType="dataSync"
+            android:exported="false" />
+        <service
+            android:name="io.github.shadowguarda.sora.DownloadRunner"
+            android:process=":downloads"
+            android:exported="false">
+            <meta-data
+                android:name="android.app.lib_name"
+                android:value="-- %%INSERT_APP_LIB_NAME%% --" />
+            <meta-data
+                android:name="android.app.arguments"
+                android:value="--downloads" />
+        </service>
+
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.qtprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/qtprovider_paths"/>
+        </provider>
+    </application>
+</manifest>

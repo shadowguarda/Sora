@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 768 768" width="768" height="768">
+  <rect width="768" height="768" rx="184" fill="#050508"/>
+  <defs>
+    <linearGradient id="soraViolet" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#8C93FF"/>
+      <stop offset="100%" stop-color="#5B63F6"/>
+    </linearGradient>
+    <linearGradient id="soraCyan" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="100%" stop-color="#7C83FD"/>
+    </linearGradient>
+  </defs>
+  <!-- Upper Sora prism wing -->
+  <path d="M 244 252 C 244 218 272 192 306 192 L 502 192 C 524 192 536 218 520 236 L 434 334 C 422 348 404 356 384 356 L 274 356 C 257 356 244 343 244 326 Z" fill="url(#soraViolet)"/>
+  <!-- Lower Sora prism wing -->
+  <path d="M 524 516 C 524 550 496 576 462 576 L 266 576 C 244 576 232 550 248 532 L 334 434 C 346 420 364 412 384 412 L 494 412 C 511 412 524 425 524 442 Z" fill="url(#soraCyan)"/>
+  <!-- Center horizon accent -->
+  <circle cx="384" cy="384" r="26" fill="#F5F6FA"/>
+</svg>

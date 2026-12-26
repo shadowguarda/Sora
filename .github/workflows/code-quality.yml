@@ -1,0 +1,25 @@
+name: Code Quality
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  audit:
+    name: Manifest, License & Secret Audit
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Verify Sora identity & attribution
+        run: |
+          grep -q 'package="io.github.shadowguarda.sora"' packaging/android/AndroidManifest.xml
+          grep -q 'android:label="Sora"' packaging/android/AndroidManifest.xml
+          grep -q 'medium-gh/scancore' NOTICE.md
+          test -f LICENSE
+
+      - name: Check for committed keystores or secrets
+        run: |
+          ! find . -not -path './.git/*' \( -name '*.jks' -o -name '*.keystore' -o -name '.env' \) | grep -q .
+          ! grep -rnE "BEGIN (RSA|EC|OPENSSH) PRIVATE KEY" src/ packaging/ host/ .github/

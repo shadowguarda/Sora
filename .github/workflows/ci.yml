@@ -1,0 +1,127 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  QT_VERSION: 6.12.1
+
+jobs:
+  schema-and-host:
+    name: Schema & Extension Host Tests
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check historical SQLite upgrades
+        run: python3 tests/schema_upgrade.py
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Gradle cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-host-${{ hashFiles('host/**/*.kts', 'host/gradle/**', 'host/gradle.properties') }}
+          restore-keys: gradle-host-
+
+      - name: Run Extension Host unit tests
+        working-directory: host
+        run: ./gradlew --no-daemon --console=plain :api:test :core:test :compat:test
+
+  android-arm64:
+    name: Android arm64-v8a Build
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Android SDK & NDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android NDK and Platform
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install \
+            "ndk;27.2.12479018" "platforms;android-36" "build-tools;35.0.0" > /dev/null
+          echo "ANDROID_NDK_ROOT=$ANDROID_HOME/ndk/27.2.12479018" >> "$GITHUB_ENV"
+
+      - name: Install Qt (Host)
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: ${{ env.QT_VERSION }}
+          host: linux
+          target: desktop
+          arch: linux_gcc_64
+          cache: true
+
+      - name: Save Host Qt Path
+        run: echo "HOST_QT_DIR=$QT_ROOT_DIR" >> "$GITHUB_ENV"
+
+      - name: Install Qt (Android arm64-v8a)
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: ${{ env.QT_VERSION }}
+          host: all_os
+          target: android
+          arch: android_arm64_v8a
+          modules: qtwebview qtimageformats qtwebchannel qtpositioning
+          cache: true
+
+      - name: Gradle cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.gradle/wrapper/dists
+          key: gradle-android-${{ hashFiles('host/**/*.kts', 'host/gradle/**', 'host/gradle.properties', 'packaging/android/build.gradle') }}
+          restore-keys: gradle-android-
+
+      - name: Configure CMake (Android arm64-v8a)
+        run: |
+          sh "$QT_ROOT_DIR/bin/qt-cmake" -S . -B build -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DQT_HOST_PATH="$HOST_QT_DIR" \
+            -DANDROID_SDK_ROOT="$ANDROID_HOME" \
+            -DANDROID_NDK_ROOT="$ANDROID_NDK_ROOT" \
+            -DSCANCORE_WITH_MPV=OFF
+
+      - name: Build native & APK
+        run: |
+          cmake --build build --parallel
+          cmake --build build --target apk
+
+      - name: Verify APK identity
+        run: |
+          APK=$(find build/src/android-build/build/outputs/apk -name "*.apk" | head -n 1)
+          test -f "$APK"
+          echo "Generated APK: $APK"
+          AAPT2="$ANDROID_HOME/build-tools/35.0.0/aapt2"
+          "$AAPT2" dump badging "$APK" | grep -E "package:|application-label:"
+
+      - name: Upload CI APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: sora-ci-arm64-v8a
+          path: build/src/android-build/build/outputs/apk/**/*.apk
+          retention-days: 14
