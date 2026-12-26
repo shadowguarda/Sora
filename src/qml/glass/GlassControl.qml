@@ -19,8 +19,18 @@ Loader {
     visible: Theme.glass
     active: Theme.glass
     sourceComponent: Item {
-            LiquidSpring { id: press; stiffness: 560; damping: 14; target: control.pressed ? 1 : 0 }
-            LiquidSpring { id: hover; stiffness: 300; damping: 16; target: control.hovered ? 1 : 0 }
+            LiquidSpring {
+                id: press
+                stiffness: Motion.spatialFast.stiffness
+                damping: Motion.dampingFor(Motion.spatialFast)
+                target: control.pressed ? 1 : 0
+            }
+            LiquidSpring {
+                id: hover
+                stiffness: Motion.spatialDefault.stiffness
+                damping: Motion.dampingFor(Motion.spatialDefault)
+                target: control.hovered ? 1 : 0
+            }
 
             GlassSurface {
                 // Room to swell into.
@@ -29,15 +39,18 @@ Loader {
                 height: control.height + 12
                 backdrop: GlassScene.backdropFor(control)
                 shadow: false
+                tint: Theme.glassTint
                 bend: Math.min(10, control.height * 0.22)
                 rimWidth: Math.min(12, control.height * 0.3)
-                readonly property real sx: 1 + 0.025 * hover.value + 0.04 * press.value
-                readonly property real sy: 1 + 0.025 * hover.value - 0.09 * press.value
+                readonly property real pressAmt: press.value * Motion.intensity
+                readonly property real hoverAmt: hover.value * Motion.intensity
+                readonly property real sx: 1 + 0.025 * hoverAmt + 0.04 * pressAmt
+                readonly property real sy: 1 + 0.025 * hoverAmt - 0.09 * pressAmt
                 shapes: [{
                     x: 6 + control.width * (1 - sx) / 2, y: 6 + control.height * (1 - sy) / 2,
                     w: control.width * sx, h: control.height * sy,
                     r: Math.min(control.radius * sy, control.height * sy / 2),
-                    lift: 0.8 * press.value + 0.3 * hover.value
+                    lift: 0.8 * pressAmt + 0.3 * hoverAmt
                 }]
             }
     }

@@ -2,19 +2,18 @@ import QtQuick
 import QtQuick.Effects
 import Scancore
 
-// The Glass mode's wallpaper behind the pages: the art of what was last
-// opened, of the section's own kind (Comics: the last comic, Novels: the
-// last novel, Anime: the last anime; Home and the rest: whatever was
-// last), as the desktop draft has it: blurred, darker and a little more
-// colourful (its shapes still show), with no veil; in a light theme
-// lighter instead. A new section's art fades in over the old one. With
-// no history yet, a trending anime's banner.
+// The Glass mode's wallpaper behind the pages: uses only locally cached
+// history art from the SQLite database (no automatic network calls). When no
+// art is available, shows a subtle static Sora ambient dark gradient wash.
+// Both MultiEffect blur layers are strictly gated off in performance mode or
+// when Theme.glassBlur <= 0.01.
 Item {
     id: wall
     property string section: "home"
     readonly property string media: ({ comics: "comic", novels: "novel", anime: "anime" })[section] || ""
+    readonly property bool blurActive: !Motion.performanceMode && Theme.glassBlur > 0.01 && GraphicsInfo.api !== GraphicsInfo.Software
 
-    // What was last opened, of this section's kind (or of any, when none).
+    // What was last opened locally, of this section's kind (or of any, when none).
     property var task: null
     property var anyTask: null
     function reload() {
@@ -35,17 +34,7 @@ Item {
 
     function first(t) { return t && t.ok && t.result.length ? t.result[0] : null }
     readonly property var entry: first(task) || first(anyTask)
-    // Nothing opened yet (a new install, a TV): what is trending, so the
-    // glass has something to show and is not plain grey over black.
-    readonly property bool waiting: (!task || task.ok) && (!anyTask || anyTask.ok) && !entry
-    property var trending: waiting && visible ? Anime.home() : null
-    readonly property string trendingArt: {
-        if (!trending || !trending.ok) return ""
-        for (const it of trending.result.trending || [])
-            if (it && !it.isAdult && (it.banner || it.cover)) return it.banner || it.cover
-        return ""
-    }
-    readonly property string art: entry ? ((entry.extra && entry.extra.banner) || entry.cover || "") : trendingArt
+    readonly property string art: entry ? ((entry.extra && entry.extra.banner) || entry.cover || "") : ""
     readonly property string url: art ? App.image(art, entry ? entry.referer || "" : "") : ""
 
     // Two pictures: the one showing, and the next one loading behind it.
@@ -56,40 +45,52 @@ Item {
         back.source = url
         if (back.status === Image.Ready) front = 1 - front
     }
-    component Picture: Image {
+    // Theme ground with a tasteful static Sora ambient gradient wash.
+    Rectangle { anchors.fill: parent; color: Theme.base }
+    Rectangle {
         anchors.fill: parent
-        visible: false
-        sourceSize.width: 600
+        gradient: Gradient {
+            GradientStop { position: 0.0; color: Theme.alpha("#7C83FD", Theme.dark ? 0.07 : 0.05) }
+            GradientStop { position: 0.42; color: Theme.alpha("#38BDF8", Theme.dark ? 0.03 : 0.02) }
+            GradientStop { position: 1.0; color: "transparent" }
+        }
+    }
+
+    // Two pictures: the one showing, and the next one loading behind it.
+    // Reused directly (no MultiEffect, no duplicate decode) when blur is off.
+    component Picture: Image {
+        property bool shown: false
+        anchors.fill: parent
+        visible: !wall.blurActive && shown && status === Image.Ready
+        opacity: wall.blurActive ? 1.0 : (Theme.dark ? 0.22 : 0.14)
+        sourceSize.width: Motion.performanceMode ? 400 : 600
         fillMode: Image.PreserveAspectCrop
         asynchronous: true
     }
-    Picture { id: pictureA; onStatusChanged: if (status === Image.Ready && wall.front !== 0 && source.toString() === wall.url) wall.front = 0 }
-    Picture { id: pictureB; onStatusChanged: if (status === Image.Ready && wall.front !== 1 && source.toString() === wall.url) wall.front = 1 }
-
-    // Until a picture is there, the glass shows the theme's own ground.
-    Rectangle { anchors.fill: parent; color: Theme.base }
+    Picture { id: pictureA; shown: wall.front === 0 && wall.url !== ""; onStatusChanged: if (status === Image.Ready && wall.front !== 0 && source.toString() === wall.url) wall.front = 0 }
+    Picture { id: pictureB; shown: wall.front === 1 && wall.url !== ""; onStatusChanged: if (status === Image.Ready && wall.front !== 1 && source.toString() === wall.url) wall.front = 1 }
 
     component Blurred: MultiEffect {
         property bool shown: false
         anchors.fill: parent
-        visible: opacity > 0
-        opacity: shown ? 1 : 0
+        visible: wall.blurActive && opacity > 0
+        opacity: shown && wall.blurActive ? 1 : 0
         Behavior on opacity { NumberAnimation { duration: Motion.hero; easing.type: Easing.InOutQuad } }
         autoPaddingEnabled: false
-        blurEnabled: true
-        blur: 1
-        blurMax: 40
+        blurEnabled: wall.blurActive
+        blur: wall.blurActive ? Math.min(1.0, Theme.glassBlur * 1.45) : 0
+        blurMax: Math.round(40 * Math.min(1.25, Math.max(0.25, Theme.glassBlur / 0.55)))
         brightness: Theme.dark ? -0.3 : 0.42
         saturation: Theme.dark ? 0.35 : 0.05
     }
-    Blurred { source: pictureA; shown: wall.front === 0 && pictureA.status === Image.Ready && wall.url !== "" }
-    Blurred { source: pictureB; shown: wall.front === 1 && pictureB.status === Image.Ready && wall.url !== "" }
+    Blurred { source: pictureA; shown: wall.blurActive && wall.front === 0 && pictureA.status === Image.Ready && wall.url !== "" }
+    Blurred { source: pictureB; shown: wall.blurActive && wall.front === 1 && pictureB.status === Image.Ready && wall.url !== "" }
     // Light art (a pale banner) would still leave the ground pale: black,
     // not the theme's grey, takes it down further and keeps its colour.
     Rectangle {
         anchors.fill: parent
         visible: Theme.dark && wall.url !== ""
         color: "black"
-        opacity: 0.4
+        opacity: wall.blurActive ? 0.4 : 0.58
     }
 }

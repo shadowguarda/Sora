@@ -2,46 +2,83 @@ pragma Singleton
 import QtQuick
 import Scancore
 
-// Colour, type and shape tokens. The default palette follows the SCANCORE
-// website: neutral greys with white (dark) or near-black (light) accents.
+// Colour, type and shape tokens. The default palette follows the Sora AMOLED
+// design language: deep #08090D canvas, layered graphite surfaces, cool
+// violet-blue primary, soft cyan secondary and crisp neutral typography.
 // The custom theme makes a whole palette from one window colour, and can add
 // a background picture and a see-through window.
 QtObject {
     id: theme
 
-    readonly property string mode: App.settings.theme
+    readonly property string mode: App.settings.theme || "dark"
     // E-ink screens (Settings → Interface): black on white whatever the theme.
     readonly property bool eink: App.settings.eink === true
     readonly property bool custom: mode === "custom" && !eink
     // Settings → Theme: {name, base, windowOpacity, panelOpacity, background,
     // backgroundAnimated, backgroundFit, backgroundDim, backgroundBlur}.
     readonly property var customTheme: App.settings.customTheme || ({})
-    readonly property color customBase: hexOr(customTheme.base, "#15171d")
-    readonly property bool dark: eink ? false : custom ? isDark(customBase)
-        : mode === "dark" || mode === "black" || (mode === "system" && Qt.styleHints.colorScheme !== Qt.ColorScheme.Light)
+    readonly property color customBase: hexOr(customTheme.base, "#12141B")
     readonly property bool black: mode === "black" && !eink
+    readonly property bool graphite: mode === "graphite" && !eink
+    readonly property bool highContrast: mode === "highContrast" && !eink
+    readonly property bool dark: eink ? false : custom ? isDark(customBase)
+        : mode === "dark" || mode === "black" || mode === "graphite" || mode === "highContrast"
+          || (mode === "system" && Qt.styleHints.colorScheme !== Qt.ColorScheme.Light)
     // Settings → Interface → Look: the Retro mode (tiles, panoramas and
     // pivots in the Windows Phone manner, retro/*.qml) instead of the
     // standard pages and navigation.
     readonly property bool retro: App.settings.uiMode === "retro"
     // The Glass mode: liquid glass navigation, controls, menus and sheets
     // over the pages (glass/*.qml, resources/shaders/glass.frag). Not on
-    // e-ink, which cannot show it (GlassSurface also falls back to a plain
-    // fill where shaders cannot run).
+    // e-ink, which cannot show it (GlassSurface falls back to a zero-blur
+    // layered translucent surface in performance mode or without shaders).
     readonly property bool glass: App.settings.uiMode === "glass" && !eink
 
     // Base colours per theme. Settings draws its theme previews from these.
     readonly property var palettes: ({
         light: { bg: "#f7f8fa", sidebar: "#eef0f4", surface: "#ffffff", surface2: "#f1f3f7", surface3: "#e4e7ee",
                  border: "#e0e3ec", borderStrong: "#c8cddb", text: "#111318", textMuted: "#555966", textFaint: "#6e7382" },
-        dark: { bg: "#0c0d12", sidebar: "#101219", surface: "#14161e", surface2: "#1b1e28", surface3: "#242836",
-                border: "#232736", borderStrong: "#343a4f", text: "#f4f5f8", textMuted: "#a0a6b8", textFaint: "#7d8499" },
+        dark: { bg: "#08090D", sidebar: "#0C0E14", surface: "#12141B", surface2: "#1A1D27", surface3: "#232735",
+                border: "#1E2230", borderStrong: "#30364B", text: "#F5F7FA", textMuted: "#9BA3B8", textFaint: "#717990" },
+        graphite: { bg: "#101218", sidebar: "#141720", surface: "#181B24", surface2: "#222634", surface3: "#2C3142",
+                    border: "#282D3E", borderStrong: "#3B4259", text: "#F3F5F9", textMuted: "#A2AABE", textFaint: "#7A8299" },
+        highContrast: { bg: "#000000", sidebar: "#050608", surface: "#0B0C10", surface2: "#161922", surface3: "#212633",
+                        border: "#4A5268", borderStrong: "#7A86A6", text: "#FFFFFF", textMuted: "#D6DCE8", textFaint: "#B4BDD0" },
         eink: { bg: "#ffffff", sidebar: "#ffffff", surface: "#ffffff", surface2: "#f2f2f2", surface3: "#dcdcdc",
                 border: "#9a9a9a", borderStrong: "#000000", text: "#000000", textMuted: "#202020", textFaint: "#4a4a4a" },
         black: { bg: "#000000", sidebar: "#050508", surface: "#0a0b0f", surface2: "#12141b", surface3: "#1b1e28",
                  border: "#1f2330", borderStrong: "#2f3548", text: "#f5f6fa", textMuted: "#9ea4b8", textFaint: "#798096" }
     })
-    readonly property var palette: eink ? palettes.eink : custom ? generate(customBase) : palettes[black ? "black" : dark ? "dark" : "light"]
+    readonly property var palette: eink ? palettes.eink
+        : custom ? generate(customBase)
+        : highContrast ? palettes.highContrast
+        : graphite ? palettes.graphite
+        : black ? palettes.black
+        : dark ? palettes.dark
+        : palettes.light
+
+    // Centralized Sora Glass & Elevation tokens bound to App.settings.
+    readonly property real glassOpacity: eink ? 1
+        : numSetting(App.settings.glassOpacity, 0.25, 1.0, highContrast ? 0.92 : dark ? 0.72 : 0.82)
+    readonly property real glassBlur: eink || Motion.performanceMode ? 0
+        : numSetting(App.settings.glassBlur, 0.0, 1.0, 0.55)
+    readonly property real glassTint: eink ? 0
+        : numSetting(App.settings.glassTint, 0.0, 0.65, 0.12)
+    readonly property real glassBorderOpacity: eink ? 0.6
+        : numSetting(App.settings.glassBorderOpacity, 0.0, 1.0, highContrast ? 0.36 : dark ? 0.14 : 0.18)
+    readonly property real glassHighlight: eink ? 0
+        : numSetting(App.settings.glassHighlight, 0.0, 1.0, highContrast ? 0.24 : dark ? 0.16 : 0.28)
+    readonly property real glassShadow: eink || Motion.performanceMode ? 0
+        : numSetting(App.settings.glassShadow, 0.0, 1.0, 0.45)
+
+    // Refined directional rim and elevation tokens.
+    readonly property color rim: alpha(dark ? "#FFFFFF" : "#0F172A", glassBorderOpacity)
+    readonly property color rimTop: alpha("#FFFFFF", Math.min(1, glassBorderOpacity + glassHighlight * 0.55))
+    readonly property color rimBottom: alpha(dark ? "#FFFFFF" : "#0F172A", Math.max(0, glassBorderOpacity * 0.45))
+    readonly property color elevation1: palette.surface
+    readonly property color elevation2: palette.surface2
+    readonly property color elevation3: palette.surface3
+    readonly property color surfaceGlass: alpha(palette.surface, glassOpacity)
 
     // Surfaces over a background picture or a see-through window let it show:
     // panels by the theme's panel opacity, the page itself entirely.
@@ -52,23 +89,23 @@ QtObject {
 
     // The window colour, always opaque; `bg` is the page, clear when layered.
     readonly property color base: palette.bg
-    // Glass: the pages are over the wallpaper (already blurred), so like a
-    // see-through window: the page is clear and cards are the surface
-    // colour, see-through (frosted glass, with no effect to run).
+    // Glass: the pages are over the wallpaper (or ambient wash), so cards are
+    // layered translucent surfaces governed by glassOpacity.
     readonly property color bg: layered || glass ? alpha(palette.bg, 0) : palette.bg
     readonly property color sidebar: layered ? alpha(palette.sidebar, panelOpacity) : palette.sidebar
-    readonly property color surface: glass ? alpha(palette.surface, 0.55)
+    readonly property color surface: glass ? alpha(palette.surface, glassOpacity)
         : layered ? alpha(palette.surface, Math.max(0.55, panelOpacity)) : palette.surface
-    readonly property color surface2: glass ? alpha(palette.surface2, 0.6) : palette.surface2
+    readonly property color surface2: glass ? alpha(palette.surface2, Math.min(1, glassOpacity + 0.06)) : palette.surface2
     readonly property color surface3: palette.surface3
-    readonly property color border: palette.border
-    readonly property color borderStrong: palette.borderStrong
+    readonly property color border: highContrast ? palette.border : glass ? rim : palette.border
+    readonly property color borderStrong: highContrast ? palette.borderStrong
+        : glass ? alpha(palette.text, Math.min(1, glassBorderOpacity * 1.8)) : palette.borderStrong
     readonly property color text: palette.text
     // Glass, or a picture behind the pages: secondary text is the text
     // colour, see-through (as the drafts' 70% white): a grey mixed toward the
     // base vanishes over coloured ground.
-    readonly property color textMuted: glass || layered ? alpha(palette.text, 0.72) : palette.textMuted
-    readonly property color textFaint: glass || layered ? alpha(palette.text, 0.58) : palette.textFaint
+    readonly property color textMuted: glass || layered ? alpha(palette.text, highContrast ? 0.88 : 0.72) : palette.textMuted
+    readonly property color textFaint: glass || layered ? alpha(palette.text, highContrast ? 0.76 : 0.58) : palette.textFaint
     readonly property color overlay: dark ? Qt.rgba(0, 0, 0, 0.65) : Qt.rgba(0.1, 0.1, 0.12, 0.35)
     readonly property color danger: dark ? "#f87171" : "#dc2626"
     readonly property color success: dark ? "#4ade80" : "#16a34a"
@@ -77,7 +114,8 @@ QtObject {
     readonly property color starColor: eink ? "#000000" : dark ? "#fbbf24" : "#f59e0b"
 
     // Sora secondary accent: soft cyan, paired with cool violet-blue primary.
-    readonly property color accentSecondary: eink ? "#000000" : dark ? "#38bdf8" : "#0284c7"
+    readonly property color secondary: eink ? "#000000" : highContrast ? "#67E8F9" : dark ? "#38BDF8" : "#0284C7"
+    readonly property color accentSecondary: secondary
 
     // Accent options; "sora" is the default cool violet-blue.
     readonly property var accents: ({
@@ -107,18 +145,29 @@ QtObject {
         "retro-orange", "retro-amber", "retro-yellow", "retro-brown", "retro-olive", "retro-steel", "retro-mauve", "retro-taupe"]
     readonly property string retroAccent: retroAccents[App.settings.accent] || ""
     readonly property var accentSet: retroAccent ? ({ dark: retroAccent, light: retroAccent, on: { dark: "#ffffff", light: "#ffffff" } })
-        : accents[App.settings.accent] || accents.mono
+        : accents[App.settings.accent] || accents.sora
+    // Optional Android 12+ Material You dynamic accent, safely guarded for stubs/desktop.
+    readonly property string systemDynamicAccent: typeof App.dynamicAccent === "string" ? hexOr(App.dynamicAccent, "") : ""
+    readonly property bool dynamicColorEnabled: App.settings.dynamicColor === true && !eink && !retro
+    readonly property bool dynamicAccentActive: dynamicColorEnabled && systemDynamicAccent !== ""
     // Any colour, from the colour wheel.
     readonly property bool customAccent: App.settings.accent === "custom" && hexOr(App.settings.customAccent, "") !== ""
-    readonly property color accent: eink ? "#000000" : customAccent ? App.settings.customAccent
-        : retro && accentIsMono ? "#fa6800" : dark ? accentSet.dark : accentSet.light
+    readonly property color accent: eink ? "#000000"
+        : customAccent ? App.settings.customAccent
+        : dynamicAccentActive ? systemDynamicAccent
+        : highContrast ? (dark ? "#9AA2FF" : "#3730A3")
+        : retro && accentIsMono ? "#fa6800"
+        : dark ? accentSet.dark : accentSet.light
     // Text and icons on the accent colour. (A name starting with "on" would be
     // read as a signal handler and silently never bound.)
-    readonly property color accentInk: eink ? "#ffffff" : customAccent ? (luminance(accent) > 0.36 ? "#0c0c0d" : "#ffffff")
-        : retro && accentIsMono ? "#ffffff" : dark ? accentSet.on.dark : accentSet.on.light
+    readonly property color accentInk: eink ? "#ffffff"
+        : (customAccent || dynamicAccentActive || highContrast) ? contrastInk(accent)
+        : retro && accentIsMono ? "#ffffff"
+        : dark ? accentSet.on.dark : accentSet.on.light
     // Retro tiles (and its accent) are a colour, never white or black: the
     // website's "mono" accent gives the phones' orange instead.
-    readonly property bool accentIsMono: !customAccent && !retroAccent && (accents[App.settings.accent] || accents.mono) === accents.mono
+    readonly property bool accentIsMono: !customAccent && !dynamicAccentActive && !retroAccent
+        && (accents[App.settings.accent] || accents.sora) === accents.mono
     readonly property color tile: eink ? "#000000" : accentIsMono ? "#fa6800" : accent
     readonly property color tileInk: eink || accentIsMono || retroAccent ? "#ffffff" : accentInk
 
@@ -168,11 +217,16 @@ QtObject {
     readonly property real spacingScale: ({ compact: 0.6, spacious: 1.4 })[App.settings.pageSpacing] || 1
     readonly property int sectionGap: Math.round(26 * spacingScale)
 
-    // Settings → Interface → Text size scales every text token.
-    readonly property real textScale: {
-        const v = Number(App.settings.textScale)
-        return v >= 0.8 && v <= 1.4 ? v : 1
+    // Settings → Interface → Text size combined safely with Android font scale.
+    readonly property real systemFontScale: {
+        const raw = typeof App.systemFontScale === "number" ? App.systemFontScale : 1.0
+        return raw > 0 && !isNaN(raw) ? clamp(raw, 0.8, 1.5, 1.0) : 1.0
     }
+    readonly property real userTextScale: {
+        const v = Number(App.settings.textScale)
+        return v >= 0.8 && v <= 1.5 ? v : 1.0
+    }
+    readonly property real textScale: clamp(userTextScale * systemFontScale, 0.8, 1.5, 1.0)
     readonly property int textXs: Math.round(11 * textScale)
     readonly property int textSm: Math.round(13 * textScale)
     readonly property int textMd: Math.round(14 * textScale)
@@ -213,6 +267,12 @@ QtObject {
         return isNaN(v) ? fallback : Math.min(high, Math.max(low, v))
     }
 
+    function numSetting(value, low, high, fallback) {
+        if (value === undefined || value === null || value === "") return fallback
+        const n = Number(value)
+        return isNaN(n) ? fallback : Math.min(high, Math.max(low, n))
+    }
+
     function hexOr(value, fallback) {
         return typeof value === "string" && /^#[0-9a-fA-F]{6}$/.test(value) ? value : fallback
     }
@@ -222,6 +282,14 @@ QtObject {
         const c = typeof value === "string" ? Qt.color(value) : value
         const f = (v) => v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4)
         return 0.2126 * f(c.r) + 0.7152 * f(c.g) + 0.0722 * f(c.b)
+    }
+
+    // Contrast-safe foreground ink (#08090D or #FFFFFF) using WCAG contrast ratio.
+    function contrastInk(bgColor) {
+        const lum = luminance(bgColor)
+        const whiteRatio = 1.05 / (lum + 0.05)
+        const darkRatio = (lum + 0.05) / (luminance("#08090D") + 0.05)
+        return darkRatio >= whiteRatio ? "#08090D" : "#FFFFFF"
     }
 
     function isDark(c) { return luminance(c) < 0.2 }

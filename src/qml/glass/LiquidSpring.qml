@@ -19,24 +19,33 @@ QtObject {
     property real stiffness: 240
     property real damping: 17
     readonly property bool moving: driver.running
-    // Off (its piece hidden, as the bars of the other looks are): it
-    // follows its target at once and costs no frames.
+    // Off (its piece hidden, or in reduced/performance mode): follow target
+    // immediately and run zero FrameAnimation frames.
     property bool live: true
+    readonly property bool instantMode: !live || Motion.reduced || Motion.performanceMode || Motion.intensity <= 0.01
     // (Not snap(): assigning target would break its binding for good.)
     onLiveChanged: if (!live) { driver.running = false; value = target; velocity = 0 }
+    onInstantModeChanged: if (instantMode) { driver.running = false; value = target; velocity = 0 }
 
-    function snap(v) { target = v; value = v; velocity = 0 }
+    function snap(v) { driver.running = false; target = v; value = v; velocity = 0 }
 
     onTargetChanged: {
-        if (!started || !live || Motion.reduced) { value = target; velocity = 0; return }
+        if (!started || instantMode) { driver.running = false; value = target; velocity = 0; return }
         driver.running = true
     }
 
     property FrameAnimation driver: FrameAnimation {
         running: false
         onTriggered: {
-            // At most 1/30 s per frame (a stall must not fling it), in 4 ms slices.
-            let left = Math.min(frameTime, 1 / 30) * (Motion.scale > 0 ? 1 / Motion.scale : 1)
+            if (spring.instantMode) {
+                spring.value = spring.target
+                spring.velocity = 0
+                running = false
+                return
+            }
+            // Clamp dt safely to prevent stalls or overshoot on stiff springs.
+            const speedMul = Math.min(2.0, Math.max(0.5, Motion.speed))
+            let left = Math.min(frameTime, 1 / 30) * speedMul
             let v = spring.velocity, x = spring.value
             while (left > 0) {
                 const h = Math.min(left, 0.004)
@@ -44,7 +53,7 @@ QtObject {
                 x += v * h
                 left -= h
             }
-            if (Math.abs(spring.target - x) < 0.05 && Math.abs(v) < 0.5) {
+            if (Math.abs(spring.target - x) < 0.002 && Math.abs(v) < 0.02) {
                 spring.value = spring.target
                 spring.velocity = 0
                 running = false

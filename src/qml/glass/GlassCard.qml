@@ -17,7 +17,12 @@ Loader {
     visible: Theme.glass
     active: Theme.glass
     sourceComponent: Item {
-            LiquidSpring { id: hover; stiffness: 300; damping: 18; target: card.hovered ? 1 : 0 }
+            LiquidSpring {
+                id: hover
+                stiffness: Motion.spatialDefault.stiffness
+                damping: Motion.dampingFor(Motion.spatialDefault)
+                target: card.hovered ? 1 : 0
+            }
 
             GlassSurface {
                 x: -2; y: -2
@@ -25,13 +30,13 @@ Loader {
                 height: card.height + 4
                 backdrop: GlassScene.backdropFor(card)
                 shadow: false
-                tint: card.tint - 0.08 * hover.value
-                tintColor: Theme.alpha(Theme.surface, 1)
+                tint: Math.max(0, card.tint - 0.08 * hover.value * Motion.intensity)
+                tintColor: Theme.alpha(Theme.palette.surface, 1)
                 blurPx: 6
                 wave: 3
                 bend: Math.min(10, card.height * 0.2)
                 rimWidth: Math.min(14, card.height * 0.3)
-                shapes: [{ x: 2, y: 2, w: card.width, h: card.height, r: Math.min(card.radius, card.height / 2), lift: 0.3 * hover.value }]
+                shapes: [{ x: 2, y: 2, w: card.width, h: card.height, r: Math.min(card.radius, card.height / 2), lift: 0.3 * hover.value * Motion.intensity }]
             }
     }
 }

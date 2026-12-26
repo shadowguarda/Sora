@@ -11,7 +11,7 @@ Item {
     // What this glass shows: the window's stage for the bars; glass inside
     // a page sets the layer right behind it (the hero art, the wallpaper).
     property Item backdrop: GlassScene.backdrop
-    readonly property bool shaded: !!backdrop && GraphicsInfo.api !== GraphicsInfo.Software
+    readonly property bool shaded: !Motion.performanceMode && !!backdrop && GraphicsInfo.api !== GraphicsInfo.Software
     // The halo's strength and reach.
     property real halo: 0.42
     property real haloRadius: 3.5
@@ -19,13 +19,14 @@ Item {
     // what is drawn counts and it all takes the ink.
     property bool keepColour: false
     // As the glass's under it: what shows through is that much of it.
-    property real tint: 0.12
+    property real tint: Theme.glassTint
     property color tintColor: "white"
     // Off (a bar that is glass only in the Glass mode): plain, and no work.
     property bool on: true
 
     readonly property rect area: {
-        const b = ink.on ? ink.backdrop : null
+        if (!ink.on || !ink.visible || !ink.shaded) return Qt.rect(0, 0, 1, 1)
+        const b = ink.backdrop
         if (!b || b.width <= 0 || b.height <= 0) return Qt.rect(0, 0, 1, 1)
         let moved = b.x + b.y + b.width + b.height + ink.width + ink.height
         for (let p = ink; p; p = p.parent) moved += p.x + p.y + p.scale
@@ -33,7 +34,7 @@ Item {
         return Qt.rect(at.x / b.width, at.y / b.height, ink.width / b.width, ink.height / b.height)
     }
 
-    layer.enabled: on && shaded && width > 0 && height > 0
+    layer.enabled: on && visible && shaded && width > 0 && height > 0
     // At the screen's own resolution (the default is one texel per point,
     // which stretches text on scaled displays).
     layer.textureSize: Qt.size(Math.ceil(width * Screen.devicePixelRatio), Math.ceil(height * Screen.devicePixelRatio))
