@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'feat/**']
   pull_request:
   workflow_dispatch:
 
@@ -15,13 +15,16 @@ env:
 
 jobs:
   schema-and-host:
-    name: Schema & Extension Host Tests
+    name: Schema, Icons & Extension Host Tests
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
 
       - name: Check historical SQLite upgrades
         run: python3 tests/schema_upgrade.py
+
+      - name: Check icon assets
+        run: cmake -DSOURCE_DIR="$PWD" -P tests/icons.cmake
 
       - uses: actions/setup-java@v4
         with:
@@ -37,9 +40,57 @@ jobs:
           key: gradle-host-${{ hashFiles('host/**/*.kts', 'host/gradle/**', 'host/gradle.properties') }}
           restore-keys: gradle-host-
 
+      # CloudStreamLiveTest and WebViewTest skip via assumeTrue when no live
+      # plugin folder or SCANCORE_TEST_JCEF env var is configured (no live network).
       - name: Run Extension Host unit tests
         working-directory: host
-        run: ./gradlew --no-daemon --console=plain :api:test :core:test :compat:test
+        run: ./gradlew --no-daemon --console=plain :api:test :core:test :compat:test :cloudstream:jvmTest :desktop:test
+
+  linux-desktop:
+    name: Linux Desktop Qt 6 Build & Tests
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install Linux Qt dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libgl1-mesa-dev libegl1-mesa-dev libxkbcommon-dev \
+            libdbus-1-dev libfontconfig1-dev libfreetype6-dev zlib1g-dev
+
+      - name: Install Qt (Linux Desktop)
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: ${{ env.QT_VERSION }}
+          host: linux
+          target: desktop
+          arch: linux_gcc_64
+          cache: true
+
+      - name: Configure CMake (Desktop)
+        run: |
+          cmake -S . -B build-desktop -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_PREFIX_PATH="$QT_ROOT_DIR" \
+            -DSCANCORE_WITH_MPV=OFF \
+            -DSCANCORE_WITH_WEBENGINE=OFF \
+            -DSCANCORE_WITH_AVIF=OFF \
+            -DSCANCORE_WITH_EXTENSION_HOST=OFF \
+            -DSCANCORE_BUILD_TESTS=ON \
+            -DSCANCORE_QML_CACHE=ON
+
+      - name: Build desktop & unit tests
+        run: cmake --build build-desktop --parallel
+
+      - name: Run unit & QML tests
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: |
+          ctest --test-dir build-desktop --output-on-failure \
+            --exclude-regex '^(ondevice|frame_times|smoke|pages_shown_.*|screen_inventory|sync_recovery|reading_workflow|watch_rotation|diagnostics_redaction|browse_recovery|account_privacy|library_covers|cover_flight|home_shelves|reader_presets)$'
 
   android-arm64:
     name: Android arm64-v8a Build
@@ -105,13 +156,29 @@ jobs:
           cmake --build build --parallel
           cmake --build build --target apk
 
-      - name: Verify APK identity
+      - name: Verify APK identity & checksum
         run: |
           APK=$(find build/src/android-build/build/outputs/apk -name "*.apk" | head -n 1)
           test -f "$APK"
           echo "Generated APK: $APK"
+          eval "$(python3 -c '
+          import re
+          text = open("CMakeLists.txt", encoding="utf-8").read()
+          m = re.search(r"VERSION\s+(\d+)\.(\d+)\.(\d+)", text)
+          major, minor, patch = map(int, m.groups())
+          pre = re.search(r"set\(SCANCORE_PRERELEASE\s+\"([^\"]*)\"\)", text).group(1)
+          code = major * 100000 + minor * 1000 + patch * 10 - (1 if pre else 0)
+          ver = f"{major}.{minor}.{patch}" + (f"-{pre}" if pre else "")
+          print(f"EXPECTED_NAME={ver}\nEXPECTED_CODE={code}")
+          ')"
           AAPT2="$ANDROID_HOME/build-tools/35.0.0/aapt2"
-          "$AAPT2" dump badging "$APK" | grep -E "package:|application-label:"
+          BADGING=$("$AAPT2" dump badging "$APK")
+          echo "$BADGING" | grep -E "package:|application-label:"
+          echo "$BADGING" | grep -q "name='io.github.shadowguarda.sora'"
+          echo "$BADGING" | grep -q "versionCode='$EXPECTED_CODE'"
+          echo "$BADGING" | grep -q "versionName='$EXPECTED_NAME'"
+          echo "$BADGING" | grep -q "application-label:'Sora'"
+          sha256sum "$APK"
 
       - name: Upload CI APK artifact
         uses: actions/upload-artifact@v4

@@ -2,7 +2,7 @@ name: Code Quality
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'feat/**']
   pull_request:
 
 jobs:
@@ -12,12 +12,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Verify Sora identity & attribution
+      - name: Verify Sora identity, URL & attribution
         run: |
           grep -q 'package="io.github.shadowguarda.sora"' packaging/android/AndroidManifest.xml
           grep -q 'android:label="Sora"' packaging/android/AndroidManifest.xml
+          grep -q 'HOMEPAGE_URL "https://github.com/shadowguarda/Sora"' CMakeLists.txt
           grep -q 'medium-gh/scancore' NOTICE.md
           test -f LICENSE
+
+      - name: Check icon assets
+        run: cmake -DSOURCE_DIR="$PWD" -P tests/icons.cmake
 
       - name: Check for committed keystores or secrets
         run: |
