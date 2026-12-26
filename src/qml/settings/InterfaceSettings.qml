@@ -565,7 +565,7 @@ SettingsPane {
             Toggle { checked: App.settings.reducedMotion === true; onToggled: App.setSetting("reducedMotion", checked) }
         }
         SettingRow {
-            iconName: "bolt"
+            iconName: "zap"
             title: qsTr("Performance mode")
             description: qsTr("Reduces glass blur and shortens transitions for smoother scrolling on 4 GB RAM devices")
             Toggle { checked: App.settings.performanceMode === true; onToggled: App.setSetting("performanceMode", checked) }
