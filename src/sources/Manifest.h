@@ -17,7 +17,7 @@ namespace sc {
 class Manifest {
 public:
     static constexpr const char *RemoteUrl =
-        "https://raw.githubusercontent.com/medium-gh/scancore/main/sources/manifest.json";
+        "https://raw.githubusercontent.com/shadowguarda/Sora/main/sources/manifest.json";
 
     static void load(const QString &cachePath);
     static QJsonObject current();

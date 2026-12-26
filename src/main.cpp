@@ -616,7 +616,7 @@ int main(int argc, char *argv[]) {
 #if defined(Q_OS_ANDROID) && defined(SCANCORE_TEST_HOOKS)
     // The test copy only: files/env.json sets environment variables, to try
     // memory settings without a new build.
-    if (QFile env(QStringLiteral("/data/data/com.mediumdev.scancore.test/files/env.json")); env.open(QIODevice::ReadOnly)) {
+    if (QFile env(QStringLiteral("/data/data/io.github.shadowguarda.sora.test/files/env.json")); env.open(QIODevice::ReadOnly)) {
         const auto values = QJsonDocument::fromJson(env.readAll()).object();
         for (auto it = values.begin(); it != values.end(); ++it)
             qputenv(it.key().toUtf8().constData(), it->toString().toUtf8());
@@ -841,11 +841,11 @@ int main(int argc, char *argv[]) {
     appState->showAppIcon();
     QSystemTrayIcon tray(QApplication::windowIcon());
     QMenu trayMenu;
-    trayMenu.addAction(QStringLiteral("Open SCANCORE"), appState, &App::activateRequested);
+    trayMenu.addAction(QStringLiteral("Open Sora"), appState, &App::activateRequested);
     trayMenu.addSeparator();
     trayMenu.addAction(QStringLiteral("Quit"), &app, &QApplication::quit);
     tray.setContextMenu(&trayMenu);
-    tray.setToolTip(QStringLiteral("SCANCORE"));
+    tray.setToolTip(QStringLiteral("Sora"));
     QObject::connect(&tray, &QSystemTrayIcon::activated, appState, [appState](QSystemTrayIcon::ActivationReason reason) {
         if (reason == QSystemTrayIcon::Trigger)
             emit appState->activateRequested();

@@ -24,6 +24,8 @@ namespace {
 
 QMutex g_mutex;
 QString g_dir;
+// Upstream fallback: shadowguarda/Sora releases do not yet publish
+// SCANCORE-extensions-runtime-*.zip assets (verified via GitHub API).
 QString g_base = QStringLiteral("https://github.com/medium-gh/scancore/releases/download");
 
 QString assetName() {

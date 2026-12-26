@@ -298,7 +298,7 @@ QVariantMap parseTheme(const QByteArray &bytes) {
     return theme;
 }
 
-const QString kGallery = QStringLiteral("https://raw.githubusercontent.com/medium-gh/scancore/main/themes/index.json");
+const QString kGallery = QStringLiteral("https://raw.githubusercontent.com/shadowguarda/Sora/main/themes/index.json");
 
 } // namespace
 

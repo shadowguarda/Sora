@@ -199,4 +199,12 @@ void setUpTouch();
 QString appIcon();
 bool setAppIcon(const QString &key);
 
+// Android OS signals for adaptive glass/motion/theme defaults (safe defaults
+// on desktop and non-Android platforms).
+bool isLowRamDevice();
+int totalRamMb();
+bool systemReducedMotion();
+QString dynamicAccent();
+double systemFontScale();
+
 } // namespace sc::platform

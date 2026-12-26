@@ -198,6 +198,14 @@ public:
     // [{key, number, title}]} (its unread new ones).
     Q_INVOKABLE sc::Task *fresh(int limit = 12);
     Q_INVOKABLE QVariantMap stats() const;
+    // Library 2.0: groups saved entries sharing a normalized title or matching
+    // non-empty tracker ID (anilist/mal/tmdb) within the same media type.
+    Q_INVOKABLE QVariantList findDuplicates() const;
+    // Persistent deduplicated MRU search history stored in prefs (max 20 per scope).
+    Q_INVOKABLE QStringList recentSearches(const QString &scope = {}) const;
+    Q_INVOKABLE void addSearch(const QString &scope, const QString &query);
+    Q_INVOKABLE void removeSearch(const QString &scope, const QString &query);
+    Q_INVOKABLE void clearSearches(const QString &scope = {});
 
     // Used by services.
     static void upsertSeries(const QVariantMap &series);

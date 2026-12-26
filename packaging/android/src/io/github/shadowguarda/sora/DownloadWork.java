@@ -103,7 +103,8 @@ public final class DownloadWork extends BroadcastReceiver {
             }
         } catch (RuntimeException e) {
             // Refused (not from the screen, say): the queue goes on for as
-            // long as Android leaves SCANCORE running.
+            // long as Android leaves Sora running.
+            android.util.Log.w("SoraDownloadWork", "start refused: " + e.getMessage());
         }
     }
 
@@ -121,7 +122,8 @@ public final class DownloadWork extends BroadcastReceiver {
                 .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
                 .build());
         } catch (RuntimeException e) {
-            // SCANCORE starts it when it is next opened.
+            // Sora starts it when it is next opened.
+            android.util.Log.w("SoraDownloadWork", "wake schedule refused: " + e.getMessage());
         }
     }
 

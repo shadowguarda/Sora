@@ -66,6 +66,13 @@ class App : public QObject {
     // SCANCORE is, so the player shows its picture and nothing else.
     Q_PROPERTY(bool pip READ pip NOTIFY pipChanged)
 
+    // Android OS signals for adaptive glass, motion, dynamic color and text scaling.
+    Q_PROPERTY(bool lowRamDevice READ lowRamDevice CONSTANT)
+    Q_PROPERTY(int totalRamMb READ totalRamMb CONSTANT)
+    Q_PROPERTY(bool systemReducedMotion READ systemReducedMotion NOTIFY osSignalsChanged)
+    Q_PROPERTY(QString dynamicAccent READ dynamicAccent NOTIFY osSignalsChanged)
+    Q_PROPERTY(qreal systemFontScale READ systemFontScale NOTIFY osSignalsChanged)
+
     // Development hook: SCANCORE_START='{"open": {...}, "autoResume": true}'
     // opens a page at startup for smoke tests and screenshots.
     Q_PROPERTY(QVariantMap startAction READ startAction CONSTANT)
@@ -107,6 +114,11 @@ public:
     bool keyboardVisible() const { return m_keyboardVisible; }
     QRectF keyboardRect() const { return m_keyboardRect; }
     bool tv() const;
+    bool lowRamDevice() const { return m_lowRamDevice; }
+    int totalRamMb() const { return m_totalRamMb; }
+    bool systemReducedMotion() const { return m_systemReducedMotion; }
+    QString dynamicAccent() const { return m_dynamicAccent; }
+    qreal systemFontScale() const { return m_systemFontScale; }
     QVariantMap startAction() const;
 
     Q_INVOKABLE void setSetting(const QString &key, const QVariant &value);
@@ -136,6 +148,10 @@ public:
     // The same picture small and well blurred, to stretch behind a page or a
     // card: blurred once, off the interface, instead of on every frame.
     Q_INVOKABLE QString softImage(const QString &url, const QString &referer = QString()) const;
+    // Lightweight accent color sampled from locally cached image bytes only
+    // (zero extra network calls), clamped for dark-mode readability. Returns
+    // "#rrggbb" or "" when uncached/unavailable.
+    Q_INVOKABLE QString dominantColor(const QString &url, const QString &referer = QString()) const;
     Q_INVOKABLE Task *cachedAnimation(const QString &url) const;
     Q_INVOKABLE QString icon(const QString &name, const QString &color) const;
     Q_INVOKABLE bool openBrowser(const QString &url) const;
@@ -300,7 +316,7 @@ public:
     Q_INVOKABLE QVariantList recoveryFiles() const;
     Q_INVOKABLE void configureRecovery(const QUrl &folder, bool enabled);
     Q_INVOKABLE bool recoveryEnabled() const;
-    Q_INVOKABLE sc::Task *exportBackup(const QUrl &file);
+    Q_INVOKABLE sc::Task *exportBackup(const QUrl &file, bool includeSignIns = false);
     Q_INVOKABLE sc::Task *importBackup(const QUrl &file, bool previewOnly = false, bool merge = false);
 
     void startBackgroundWork();
@@ -329,6 +345,7 @@ signals:
     // site's check now (Main.qml); its request waits for it.
     void browserCheckWanted(const QString &url);
     void batteryChanged();
+    void osSignalsChanged();
     void appIconChanged();
     void keyboardChanged();
     // Android: the player's web view is ready to load (see prepareWebPlayer).
@@ -367,6 +384,11 @@ private:
     bool m_framesWatched = false;
     std::atomic<qint64> m_lastFrame{0};
     bool m_batteryRestricted = false;
+    bool m_lowRamDevice = false;
+    int m_totalRamMb = 0;
+    bool m_systemReducedMotion = false;
+    QString m_dynamicAccent;
+    qreal m_systemFontScale = 1.0;
     bool m_keyboardVisible = false;
     QRectF m_keyboardRect;
     bool m_running = false;

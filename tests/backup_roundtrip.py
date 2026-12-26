@@ -70,6 +70,19 @@ def check(app, folder, size, version):
             db.execute("INSERT INTO library_removed VALUES ('0', 200)")
             db.execute("UPDATE progress SET percent=.7, updated_at=200 WHERE series_id='1'")
             db.execute("INSERT INTO series_settings VALUES ('1', ?, 200)", ('{"pageMarks":[{"note":"Latest"}]}',))
+            # Seed secrets to verify default export scrubs them cleanly.
+            db.execute("INSERT OR REPLACE INTO prefs VALUES ('ytm.account', ?)", (json.dumps({"v": {"cookie": "secret"}}),))
+            db.execute("INSERT OR REPLACE INTO prefs VALUES ('sync.password', ?)", (json.dumps({"v": "dav-secret"}),))
+            db.execute("INSERT OR REPLACE INTO prefs VALUES ('lock.pin', ?)", (json.dumps({"v": {"hash": "abc", "salt": "def"}}),))
+            db.execute("INSERT OR REPLACE INTO prefs VALUES ('tracker.anilist', ?)", (json.dumps({"v": {"token": "ani-secret"}}),))
+            db.execute("INSERT OR REPLACE INTO prefs VALUES ('tracker.mal', ?)", (json.dumps({"v": {"access": "mal-secret"}}),))
+            db.execute("INSERT OR REPLACE INTO prefs VALUES ('tracker.comick', ?)", (json.dumps({"v": {"token": "cmk-secret"}}),))
+            db.execute("INSERT OR REPLACE INTO prefs VALUES ('tracker.shikimori', ?)", (json.dumps({"v": {"access": "shk-secret"}}),))
+            db.execute("INSERT OR REPLACE INTO prefs VALUES ('tracker.links', ?)", (json.dumps({"v": {"1": {"anilist": {"id": 42}}}}),))
+            db.execute("INSERT OR REPLACE INTO prefs VALUES ('account.token', ?)", (json.dumps({"v": "acct-secret"}),))
+            servers = json.dumps([{"id": "s1", "kind": "jellyfin", "label": "Home", "url": "https://nas.example",
+                                   "username": "u", "password": "pw-secret", "apiKey": "key-secret", "events": True}])
+            db.execute("INSERT OR REPLACE INTO prefs VALUES ('servers', ?)", (json.dumps({"v": servers}),))
         with closing(sqlite3.connect(stale)) as db, db:
             db.execute("UPDATE progress SET percent=.9, updated_at=300 WHERE series_id='2'")
             db.execute("INSERT INTO series_settings VALUES ('1', ?, 100)", ('{"pageMarks":[{"note":"Old"}]}',))
@@ -81,6 +94,16 @@ def check(app, folder, size, version):
         with closing(sqlite3.connect(result)) as db:
             assert not db.execute("SELECT 1 FROM library WHERE series_id='0'").fetchone()
             assert not db.execute("SELECT 1 FROM prefs WHERE key='test.device'").fetchone()
+            for secret_key in ("ytm.account", "sync.password", "lock.pin", "tracker.anilist",
+                               "tracker.mal", "tracker.comick", "tracker.shikimori", "account.token"):
+                assert not db.execute("SELECT 1 FROM prefs WHERE key=?", (secret_key,)).fetchone(), f"leaked {secret_key}"
+            links_row = db.execute("SELECT value FROM prefs WHERE key='tracker.links'").fetchone()
+            assert links_row and json.loads(links_row[0])["v"]["1"]["anilist"]["id"] == 42
+            servers_row = db.execute("SELECT value FROM prefs WHERE key='servers'").fetchone()
+            assert servers_row
+            parsed_servers = json.loads(json.loads(servers_row[0])["v"])
+            assert len(parsed_servers) == 1 and parsed_servers[0]["id"] == "s1"
+            assert parsed_servers[0]["password"] == "" and parsed_servers[0]["apiKey"] == ""
             assert db.execute("SELECT percent FROM progress WHERE series_id='1'").fetchone() == (.7,)
             assert db.execute("SELECT percent FROM progress WHERE series_id='2'").fetchone() == (.9,)
             assert "Latest" in db.execute("SELECT value FROM series_settings WHERE series_id='1'").fetchone()[0]

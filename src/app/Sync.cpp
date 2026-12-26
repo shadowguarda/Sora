@@ -68,8 +68,8 @@ public:
     QList<Sync::Entry> list() override {
         QList<Sync::Entry> entries;
         for (const auto &info : m_dir.entryInfoList({QStringLiteral("*.json")}, QDir::Files))
-            entries.append({info.fileName(), QString::number(info.lastModified().toMSecsSinceEpoch()) + QLatin1Char('/') +
-                                                 QString::number(info.size()), {}});
+            entries.append(Sync::Entry{info.fileName(), QString::number(info.lastModified().toMSecsSinceEpoch()) + QLatin1Char('/') +
+                                                            QString::number(info.size()), {}});
         return entries;
     }
     QByteArray read(const QString &name) override {
@@ -130,7 +130,7 @@ public:
                        xml.namespaceUri() == QLatin1String("DAV:")) {
                 const auto file = QUrl::fromPercentEncoding(href.section(QLatin1Char('/'), -1).toUtf8());
                 if (file.endsWith(QLatin1String(".json")))
-                    entries.append({file, tag, {}});
+                    entries.append(Sync::Entry{file, tag, {}});
             }
         }
         if (xml.hasError())
@@ -195,8 +195,8 @@ public:
             const auto device = value.toObject();
             const auto updated = qint64(device.value("updatedAt").toDouble());
             m_newest = std::max(m_newest, updated);
-            entries.append({device.value("deviceId").toString() + QStringLiteral(".json"), QString::number(updated),
-                            QJsonDocument(device.value("data").toObject()).toJson(QJsonDocument::Compact)});
+            entries.append(Sync::Entry{device.value("deviceId").toString() + QStringLiteral(".json"), QString::number(updated),
+                                       QJsonDocument(device.value("data").toObject()).toJson(QJsonDocument::Compact)});
         }
         return entries;
     }
@@ -908,9 +908,15 @@ Task *Sync::useWebDav(const QString &url, const QString &user, const QString &pa
     const auto address = url.trimmed();
     auto *task = Task::run([address, user, password]() -> QVariant {
         const QUrl parsed(address);
-        if (!parsed.isValid() || (parsed.scheme() != QLatin1String("https") && parsed.scheme() != QLatin1String("http")) ||
-            parsed.host().isEmpty())
+        const auto scheme = parsed.scheme().toLower();
+        const auto host = parsed.host().toLower();
+        const bool isLoopback = host == QLatin1String("127.0.0.1") || host == QLatin1String("localhost") ||
+                                host == QLatin1String("::1") || host == QLatin1String("[::1]");
+        if (!parsed.isValid() || parsed.host().isEmpty() ||
+            (scheme != QLatin1String("https") && scheme != QLatin1String("http")))
             throw Error(QObject::tr("Enter the WebDAV address, starting with https://."));
+        if (scheme == QLatin1String("http") && !isLoopback)
+            throw Error(QObject::tr("Use https:// for WebDAV so your password is encrypted in transit."));
         WebDavStore store(address, user, password);
         store.ensure();
         store.list();

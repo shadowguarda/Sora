@@ -109,6 +109,8 @@ object Bridge {
         runCatching {
             val major = Regex("""Chrome/(\d+)""").find(android.webkit.WebSettings.getDefaultUserAgent(context))?.groupValues?.get(1)
             major?.let { "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/$it.0.0.0 Mobile Safari/537.36" }
+        }.onFailure {
+            android.util.Log.w("SoraBridge", "WebView userAgent lookup failed: ${it.message}")
         }.getOrNull()
 
     // On a phone the browser check runs in a web view; its cookies reach

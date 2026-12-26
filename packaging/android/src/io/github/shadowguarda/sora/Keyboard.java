@@ -42,6 +42,7 @@ public final class Keyboard {
             if (height <= 0) return new int[] {0, 0};
             return new int[] {screenBottom - height - at[1], height};
         } catch (RuntimeException e) {
+            android.util.Log.w("SoraKeyboard", "measure failed: " + e.getMessage());
             return new int[] {0, 0};
         }
     }

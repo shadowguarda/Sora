@@ -30,7 +30,7 @@ namespace sc::lyrics {
 namespace {
 
 const Headers &agent() {
-    static const Headers headers{{"User-Agent", "SCANCORE (https://github.com/medium-gh/scancore)"}};
+    static const Headers headers{{"User-Agent", "Sora (https://github.com/shadowguarda/Sora)"}};
     return headers;
 }
 

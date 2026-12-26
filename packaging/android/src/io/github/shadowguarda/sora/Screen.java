@@ -134,7 +134,8 @@ public final class Screen {
         if (Build.VERSION.SDK_INT < 30 || holder == null || holder.getSurface() == null || !holder.getSurface().isValid()) return;
         try {
             holder.getSurface().setFrameRate(rate, android.view.Surface.FRAME_RATE_COMPATIBILITY_DEFAULT);
-        } catch (Exception ignored) {
+        } catch (Exception e) {
+            android.util.Log.w("SoraScreen", "setFrameRate failed: " + e.getMessage());
         }
     }
 
@@ -307,5 +308,66 @@ public final class Screen {
                 activity.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
             }
         });
+    }
+
+    // Total physical RAM in MiB, or 0 if unavailable.
+    public static int totalRamMb(Context context) {
+        try {
+            android.app.ActivityManager am = (android.app.ActivityManager) context.getSystemService(Context.ACTIVITY_SERVICE);
+            if (am == null) return 0;
+            android.app.ActivityManager.MemoryInfo info = new android.app.ActivityManager.MemoryInfo();
+            am.getMemoryInfo(info);
+            return info.totalMem > 0 ? (int) (info.totalMem / (1024L * 1024L)) : 0;
+        } catch (Exception e) {
+            android.util.Log.w("SoraScreen", "totalRamMb failed: " + e.getMessage());
+            return 0;
+        }
+    }
+
+    // True when Android flags a low-RAM device or total RAM is <= 4.5 GiB (4608 MiB).
+    public static boolean lowRamDevice(Context context) {
+        try {
+            android.app.ActivityManager am = (android.app.ActivityManager) context.getSystemService(Context.ACTIVITY_SERVICE);
+            if (am == null) return false;
+            android.app.ActivityManager.MemoryInfo info = new android.app.ActivityManager.MemoryInfo();
+            am.getMemoryInfo(info);
+            return am.isLowRamDevice() || (info.totalMem > 0 && info.totalMem <= 4608L * 1024L * 1024L);
+        } catch (Exception e) {
+            android.util.Log.w("SoraScreen", "lowRamDevice failed: " + e.getMessage());
+            return false;
+        }
+    }
+
+    // True when system animator duration scale is disabled (0).
+    public static boolean reducedMotion(Context context) {
+        try {
+            return Settings.Global.getFloat(context.getContentResolver(), Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f;
+        } catch (Exception e) {
+            android.util.Log.w("SoraScreen", "reducedMotion failed: " + e.getMessage());
+            return false;
+        }
+    }
+
+    // Android 12+ Material You system_accent1_500 formatted as "#rrggbb", else "".
+    public static String dynamicAccent(Context context) {
+        if (Build.VERSION.SDK_INT < 31) return "";
+        try {
+            int color = context.getColor(android.R.color.system_accent1_500);
+            return String.format(java.util.Locale.ROOT, "#%06x", color & 0xFFFFFF);
+        } catch (Exception e) {
+            android.util.Log.w("SoraScreen", "dynamicAccent failed: " + e.getMessage());
+            return "";
+        }
+    }
+
+    // System font scale from Configuration (default 1.0).
+    public static float fontScale(Context context) {
+        try {
+            float scale = context.getResources().getConfiguration().fontScale;
+            return scale > 0f ? scale : 1f;
+        } catch (Exception e) {
+            android.util.Log.w("SoraScreen", "fontScale failed: " + e.getMessage());
+            return 1f;
+        }
     }
 }

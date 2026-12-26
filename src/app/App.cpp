@@ -59,10 +59,15 @@
 #include <QTemporaryDir>
 #include <QFileInfo>
 #include <QUuid>
+#include <QColor>
+#include <QImage>
 #include <QImageReader>
 #include <QBuffer>
 #include <QDateTime>
 #include <QHash>
+#include <QMutex>
+#include <QMutexLocker>
+#include <cmath>
 #include <QDesktopServices>
 #include <QDir>
 #include <QDirIterator>
@@ -458,6 +463,14 @@ App::App(QObject *parent) : QObject(parent) {
     const auto stored = Database::prefs(QStringLiteral("setting."));
     for (auto it = stored.begin(); it != stored.end(); ++it)
         m_settings.insert(it.key(), it.value());
+    // Query Android OS signals once on startup (safe defaults on desktop).
+    m_lowRamDevice = platform::isLowRamDevice();
+    m_totalRamMb = platform::totalRamMb();
+    m_systemReducedMotion = platform::systemReducedMotion();
+    m_dynamicAccent = platform::dynamicAccent();
+    m_systemFontScale = platform::systemFontScale();
+    if (!stored.contains(QStringLiteral("performanceMode")) && m_lowRamDevice)
+        m_settings.insert(QStringLiteral("performanceMode"), true);
     // Before 2.0 the only catalogue was Comick's, switched by comickCatalog.
     if (!stored.contains(QStringLiteral("catalogComic")) && m_settings.value("comickCatalog") == false)
         m_settings.insert(QStringLiteral("catalogComic"), QStringLiteral("none"));
@@ -575,6 +588,15 @@ App::App(QObject *parent) : QObject(parent) {
             if (restricted != m_batteryRestricted) {
                 m_batteryRestricted = restricted;
                 emit batteryChanged();
+            }
+            const bool reduced = platform::systemReducedMotion();
+            const QString accent = platform::dynamicAccent();
+            const qreal fontScale = platform::systemFontScale();
+            if (reduced != m_systemReducedMotion || accent != m_dynamicAccent || !qFuzzyCompare(fontScale, m_systemFontScale)) {
+                m_systemReducedMotion = reduced;
+                m_dynamicAccent = accent;
+                m_systemFontScale = fontScale;
+                emit osSignalsChanged();
             }
         });
 #endif
@@ -994,6 +1016,120 @@ QString App::softImage(const QString &url, const QString &referer) const {
     return RemoteImageProvider::encode(url, referer) + QStringLiteral("~soft");
 }
 
+namespace {
+
+constexpr int kMaxDominantColors = 256;
+QMutex g_colorMutex;
+QHash<QString, QString> g_colorCache;
+QStringList g_colorOrder;
+
+QString sampleDominantColor(const QString &path) {
+    QImageReader reader(path);
+    reader.setAutoTransform(true);
+    const auto original = reader.size();
+    if (original.isValid() && (original.width() > 16 || original.height() > 16)) {
+        const auto scaled = original.scaled(16, 16, Qt::KeepAspectRatio);
+        reader.setScaledSize(scaled);
+    }
+    QImage img = reader.read();
+    if (img.isNull())
+        return {};
+    if (img.width() > 16 || img.height() > 16)
+        img = img.scaled(16, 16, Qt::KeepAspectRatio, Qt::FastTransformation);
+    img = img.convertToFormat(QImage::Format_ARGB32);
+
+    double sinSum = 0.0;
+    double cosSum = 0.0;
+    double satSum = 0.0;
+    double weightSum = 0.0;
+    double rSum = 0.0;
+    double gSum = 0.0;
+    double bSum = 0.0;
+    int validPixels = 0;
+
+    for (int y = 0; y < img.height(); ++y) {
+        const auto *line = reinterpret_cast<const QRgb *>(img.constScanLine(y));
+        for (int x = 0; x < img.width(); ++x) {
+            const QColor c = QColor::fromRgba(line[x]);
+            if (c.alpha() < 128)
+                continue;
+            const double l = c.hslLightnessF();
+            const double s = c.hslSaturationF();
+            rSum += c.redF();
+            gSum += c.greenF();
+            bSum += c.blueF();
+            ++validPixels;
+            if (l < 0.08 || l > 0.92 || s < 0.12)
+                continue;
+            const double h = c.hslHueF();
+            if (h < 0.0)
+                continue;
+            const double midWeight = 1.0 - std::abs(l - 0.5) * 1.4;
+            const double w = s * s * std::max(0.15, midWeight);
+            const double angle = h * 2.0 * 3.14159265358979323846;
+            sinSum += std::sin(angle) * w;
+            cosSum += std::cos(angle) * w;
+            satSum += s * w;
+            weightSum += w;
+        }
+    }
+
+    if (validPixels == 0)
+        return {};
+
+    QColor accent;
+    if (weightSum > 0.01) {
+        double angle = std::atan2(sinSum, cosSum);
+        if (angle < 0.0)
+            angle += 2.0 * 3.14159265358979323846;
+        const double hue = angle / (2.0 * 3.14159265358979323846);
+        const double sat = std::clamp(satSum / weightSum, 0.35, 0.78);
+        accent = QColor::fromHslF(float(hue), float(sat), 0.58f);
+    } else {
+        const QColor avg = QColor::fromRgbF(float(rSum / validPixels), float(gSum / validPixels), float(bSum / validPixels));
+        const double hue = avg.hslHueF();
+        const double sat = std::clamp(double(avg.hslSaturationF()), 0.0, 0.25);
+        accent = hue >= 0.0 ? QColor::fromHslF(float(hue), float(sat), 0.60f) : QColor::fromRgb(154, 160, 178);
+    }
+    return accent.name(QColor::HexRgb).toLower();
+}
+
+} // namespace
+
+QString App::dominantColor(const QString &url, const QString &referer) const {
+    Q_UNUSED(referer)
+    if (url.isEmpty() || url.startsWith(QLatin1String("qrc:")) || url.startsWith(QLatin1String("image:")))
+        return {};
+    {
+        QMutexLocker lock(&g_colorMutex);
+        if (const auto it = g_colorCache.constFind(url); it != g_colorCache.cend())
+            return it.value();
+    }
+    QString path;
+    if (url.startsWith(QLatin1String("file:"))) {
+        path = QUrl(url).toLocalFile();
+    } else {
+        path = ImageCache::cachedPath(url);
+    }
+    if (path.isEmpty())
+        return {};
+    const QString color = sampleDominantColor(path);
+    if (color.isEmpty())
+        return {};
+    {
+        QMutexLocker lock(&g_colorMutex);
+        if (!g_colorCache.contains(url)) {
+            if (g_colorOrder.size() >= kMaxDominantColors) {
+                const auto oldest = g_colorOrder.takeFirst();
+                g_colorCache.remove(oldest);
+            }
+            g_colorOrder.append(url);
+        }
+        g_colorCache.insert(url, color);
+    }
+    return color;
+}
+
 Task *App::cachedAnimation(const QString &url) const {
     return Task::run([url]() -> QVariant {
         const auto path = ImageCache::cachedPath(url);
@@ -1106,8 +1242,9 @@ void App::finishSiteCheck(const QString &url) {
         try {
             if (url != QLatin1String("https://www.novellist.co/sign-in"))
                 ext::ExtensionSource::shareCookies(url);
-        } catch (const Error &) {
+        } catch (const Error &e) {
             // The extension asks again if it still needs the check.
+            qWarning("App: shareCookies failed for %s: %s", qPrintable(url), e.what());
         }
         QMetaObject::invokeMethod(
             QCoreApplication::instance(),
@@ -1423,7 +1560,7 @@ void App::stackBefore(QObject *item, QObject *sibling) const {
 
 Task *App::checkForUpdate() {
     return Task::run([this]() -> QVariant {
-        const auto doc = Http::getJson(QUrl(QStringLiteral("https://api.github.com/repos/medium-gh/scancore/releases/latest")),
+        const auto doc = Http::getJson(QUrl(QStringLiteral("https://api.github.com/repos/shadowguarda/Sora/releases/latest")),
                                        {{"Accept", "application/vnd.github+json"}});
         const auto release = doc.object();
         auto tag = release.value("tag_name").toString();
@@ -1500,8 +1637,58 @@ void leaveOutSignIns(const QString &path) {
     bool ok = db.open();
     if (ok) {
         QSqlQuery q(db);
-        ok = q.exec(QStringLiteral("PRAGMA journal_mode=DELETE")) && q.exec(QStringLiteral("PRAGMA secure_delete=ON"))
-             && q.exec(QStringLiteral("DELETE FROM prefs WHERE key='ytm.account'"));
+        ok = q.exec(QStringLiteral("PRAGMA journal_mode=DELETE"))
+             && q.exec(QStringLiteral("PRAGMA secure_delete=ON"))
+             && q.exec(QStringLiteral(
+                 "DELETE FROM prefs WHERE key IN ('ytm.account', 'sync.password', 'lock.pin', 'lock.failures') "
+                 "OR (key LIKE 'tracker.%' AND key NOT IN ('tracker.links', 'tracker.off', 'tracker.misses', 'tracker.seen')) "
+                 "OR key IN ('account.token', 'account.session', 'account.access', 'account.refresh', "
+                 "'account.auth', 'account.cookie', 'account.cookies', 'account.password')"));
+        if (ok && q.exec(QStringLiteral("SELECT value FROM prefs WHERE key = 'servers'")) && q.next()) {
+            const auto raw = q.value(0).toByteArray();
+            const auto wrapperDoc = QJsonDocument::fromJson(raw);
+            if (wrapperDoc.isObject()) {
+                auto wrapper = wrapperDoc.object();
+                const auto innerValue = wrapper.value(QStringLiteral("v"));
+                QJsonArray servers;
+                bool isWrappedString = false;
+                if (innerValue.isString()) {
+                    const auto innerDoc = QJsonDocument::fromJson(innerValue.toString().toUtf8());
+                    if (innerDoc.isArray()) {
+                        servers = innerDoc.array();
+                        isWrappedString = true;
+                    }
+                } else if (innerValue.isArray()) {
+                    servers = innerValue.toArray();
+                }
+                if (!servers.isEmpty()) {
+                    QJsonArray scrubbed;
+                    for (const auto &item : servers) {
+                        if (!item.isObject()) {
+                            scrubbed.append(item);
+                            continue;
+                        }
+                        auto obj = item.toObject();
+                        if (obj.contains(QStringLiteral("password")))
+                            obj.insert(QStringLiteral("password"), QString());
+                        if (obj.contains(QStringLiteral("apiKey")))
+                            obj.insert(QStringLiteral("apiKey"), QString());
+                        scrubbed.append(obj);
+                    }
+                    if (isWrappedString)
+                        wrapper.insert(QStringLiteral("v"), QString::fromUtf8(QJsonDocument(scrubbed).toJson(QJsonDocument::Compact)));
+                    else
+                        wrapper.insert(QStringLiteral("v"), scrubbed);
+                    QSqlQuery update(db);
+                    update.prepare(QStringLiteral("UPDATE prefs SET value = ? WHERE key = 'servers'"));
+                    update.addBindValue(QJsonDocument(wrapper).toJson(QJsonDocument::Compact));
+                    ok = update.exec();
+                }
+            } else {
+                qWarning("Backup: could not parse servers pref JSON while scrubbing secrets; removing servers pref");
+                ok = q.exec(QStringLiteral("DELETE FROM prefs WHERE key = 'servers'"));
+            }
+        }
     }
     db.close();
     if (!ok)
@@ -1671,7 +1858,10 @@ Task *App::saveRecovery() {
         int valid = 0;
         for (const auto &file : dir.entryInfoList({key + "-*.scancore"}, QDir::Files | QDir::NoSymLinks, QDir::Name | QDir::Reversed)) {
             if (!recoveryName(file.fileName())) continue;
-            try { validateBackup(file.absoluteFilePath()); } catch (const Error &) { continue; }
+            try { validateBackup(file.absoluteFilePath()); } catch (const Error &e) {
+                qWarning("Recovery: skipping invalid copy %s: %s", qPrintable(file.fileName()), e.what());
+                continue;
+            }
             if (++valid > 3) QFile::remove(file.absoluteFilePath());
         }
         Database::setPref(key + ".last", Database::now());
@@ -1698,8 +1888,8 @@ void App::checkRecovery() {
     connect(task, &Task::failed, task, &QObject::deleteLater);
 }
 
-Task *App::exportBackup(const QUrl &file) {
-    return Task::run([file]() -> QVariant {
+Task *App::exportBackup(const QUrl &file, bool includeSignIns) {
+    return Task::run([file, includeSignIns]() -> QVariant {
         const auto path = file.scheme() == "content" ? file.toString() : file.toLocalFile();
         if (path.isEmpty())
             throw Error(QStringLiteral("Choose a file to save the backup to."));
@@ -1713,7 +1903,8 @@ Task *App::exportBackup(const QUrl &file) {
         auto escaped = snapshot;
         escaped.replace(QLatin1Char('\''), QStringLiteral("''"));
         Database::exec(QStringLiteral("VACUUM INTO '%1'").arg(escaped));
-        leaveOutSignIns(snapshot);
+        if (!includeSignIns)
+            leaveOutSignIns(snapshot);
         copyBackup(snapshot, path);
         return path;
     });

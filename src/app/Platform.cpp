@@ -206,8 +206,9 @@ void jniSiteCheckDone(JNIEnv *env, jclass, jstring jurl, jstring jcookies) {
         try {
             if (url != QLatin1String("https://www.novellist.co/sign-in"))
                 ext::ExtensionSource::shareCookies(url);
-        } catch (const Error &) {
+        } catch (const Error &e) {
             // The extension asks again if it still needs the check.
+            qWarning("Platform: shareCookies failed for %s: %s", qPrintable(url), e.what());
         }
         QMetaObject::invokeMethod(
             QCoreApplication::instance(),
@@ -995,9 +996,16 @@ QList<std::pair<quintptr, quintptr>> packageCode() {
     if (!maps.open(QIODevice::ReadOnly))
         return mapped;
     const auto lines = maps.readAll().split('\n');
+    static const QByteArray packageMatch = []() -> QByteArray {
+        const auto pkg = QNativeInterface::QAndroidApplication::context()
+                             .callObjectMethod("getPackageName", "()Ljava/lang/String;");
+        const auto name = pkg.isValid() ? pkg.toString().toUtf8() : QByteArray();
+        return QByteArray("/") + (name.isEmpty() ? QByteArrayLiteral("io.github.shadowguarda.sora") : name);
+    }();
     for (const auto &line : lines) {
-        // 7f…-7f… r-xp 00000000 fe:2c 1234   /data/app/…/base.apk
-        if (!line.contains(" /data/app/") || !line.contains("/com.mediumdev.scancore"))
+        // 7f…-7f… r-xp 00000000 fe:2c 1234   /data/app/…/io.github.shadowguarda.sora-…/base.apk
+        if (!line.contains(" /data/app/") ||
+            (!line.contains(packageMatch + '-') && !line.contains(packageMatch + '/')))
             continue;
         const auto dash = line.indexOf('-');
         const auto space = line.indexOf(' ');
@@ -1064,6 +1072,64 @@ void setBarIcons(bool darkScreen) {
                                        jboolean(darkScreen));
 #else
     Q_UNUSED(darkScreen)
+#endif
+}
+
+bool isLowRamDevice() {
+#ifdef Q_OS_ANDROID
+    const auto context = QNativeInterface::QAndroidApplication::context();
+    if (!context.isValid())
+        return false;
+    return QJniObject::callStaticMethod<jboolean>(kScreenClass, "lowRamDevice", "(Landroid/content/Context;)Z", context.object());
+#else
+    return false;
+#endif
+}
+
+int totalRamMb() {
+#ifdef Q_OS_ANDROID
+    const auto context = QNativeInterface::QAndroidApplication::context();
+    if (!context.isValid())
+        return 0;
+    return int(QJniObject::callStaticMethod<jint>(kScreenClass, "totalRamMb", "(Landroid/content/Context;)I", context.object()));
+#else
+    return 0;
+#endif
+}
+
+bool systemReducedMotion() {
+#ifdef Q_OS_ANDROID
+    const auto context = QNativeInterface::QAndroidApplication::context();
+    if (!context.isValid())
+        return false;
+    return QJniObject::callStaticMethod<jboolean>(kScreenClass, "reducedMotion", "(Landroid/content/Context;)Z", context.object());
+#else
+    return false;
+#endif
+}
+
+QString dynamicAccent() {
+#ifdef Q_OS_ANDROID
+    const auto context = QNativeInterface::QAndroidApplication::context();
+    if (!context.isValid())
+        return {};
+    const auto hex = QJniObject::callStaticObjectMethod(kScreenClass, "dynamicAccent",
+                                                        "(Landroid/content/Context;)Ljava/lang/String;", context.object());
+    return hex.isValid() ? hex.toString() : QString();
+#else
+    return {};
+#endif
+}
+
+double systemFontScale() {
+#ifdef Q_OS_ANDROID
+    const auto context = QNativeInterface::QAndroidApplication::context();
+    if (!context.isValid())
+        return 1.0;
+    const float scale = QJniObject::callStaticMethod<jfloat>(kScreenClass, "fontScale", "(Landroid/content/Context;)F", context.object());
+    return scale > 0.0f ? double(scale) : 1.0;
+#else
+    return 1.0;
 #endif
 }
 

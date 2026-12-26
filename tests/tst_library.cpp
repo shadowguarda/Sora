@@ -1029,6 +1029,47 @@ private slots:
         QCOMPARE(look.value("count").toInt(), 200);
         QVERIFY(!look.contains("evil"));
         QVERIFY(theme::sanitizeLook(QJsonObject{{"mode", "neon"}}).isEmpty());
+
+        const QJsonObject soraIn{
+            {"mode", "graphite"},
+            {"accentName", "sora"},
+            {"settings", QJsonObject{
+                {"themeMode", "highContrast"},
+                {"uiMode", "glass"},
+                {"performanceMode", true},
+                {"navPreset", "sora"},
+                {"navStyle", "standard"},
+                {"navLabels", false},
+                {"dynamicColor", true},
+                {"glassOpacity", 1.8},
+                {"glassBlur", -0.5},
+                {"glassTint", 0.4},
+                {"glassBorderOpacity", 0.25},
+                {"glassHighlight", 0.6},
+                {"glassShadow", 0.5},
+                {"motionSpeed", 4.0},
+                {"motionIntensity", 3.0},
+                {"sharedTransitions", true},
+            }}};
+        const auto soraOut = theme::sanitizeLook(soraIn);
+        QCOMPARE(soraOut.value("mode").toString(), QStringLiteral("graphite"));
+        const auto soraSettings = soraOut.value("settings").toObject();
+        QCOMPARE(soraSettings.value("themeMode").toString(), QStringLiteral("highContrast"));
+        QCOMPARE(soraSettings.value("uiMode").toString(), QStringLiteral("glass"));
+        QCOMPARE(soraSettings.value("performanceMode").toBool(), true);
+        QCOMPARE(soraSettings.value("navPreset").toString(), QStringLiteral("sora"));
+        QCOMPARE(soraSettings.value("navStyle").toString(), QStringLiteral("standard"));
+        QCOMPARE(soraSettings.value("navLabels").toBool(), false);
+        QCOMPARE(soraSettings.value("dynamicColor").toBool(), true);
+        QCOMPARE(soraSettings.value("glassOpacity").toDouble(), 1.0);
+        QCOMPARE(soraSettings.value("glassBlur").toDouble(), 0.0);
+        QCOMPARE(soraSettings.value("glassTint").toDouble(), 0.4);
+        QCOMPARE(soraSettings.value("glassBorderOpacity").toDouble(), 0.25);
+        QCOMPARE(soraSettings.value("glassHighlight").toDouble(), 0.6);
+        QCOMPARE(soraSettings.value("glassShadow").toDouble(), 0.5);
+        QCOMPARE(soraSettings.value("motionSpeed").toDouble(), 3.0);
+        QCOMPARE(soraSettings.value("motionIntensity").toDouble(), 2.0);
+        QCOMPARE(soraSettings.value("sharedTransitions").toBool(), true);
     }
 
     // Aniyomi's backup: anime in the current layout (3, 4, 103) and the

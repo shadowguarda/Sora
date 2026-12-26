@@ -57,7 +57,10 @@ namespace sc {
 
 namespace {
 
-constexpr int kConcurrent = 2;
+int maxConcurrent() {
+    const int configured = App::instance()->settings().value(QStringLiteral("downloadConcurrency"), 2).toInt();
+    return std::clamp(configured > 0 ? configured : 2, 1, 4);
+}
 
 // Waits, waking often enough to notice a cancel. False when cancelled.
 bool pause(int ms) {
@@ -163,12 +166,20 @@ void upscalePages(const QString &folder, QJsonArray &index, const std::function<
         try {
             const auto big = OnDevice::instance()->upscale(page);
             const auto name = QFileInfo(path).completeBaseName() + QStringLiteral(".jpg");
-            if (!big.save(folder + QLatin1Char('/') + name + QStringLiteral(".part"), "JPEG", 92))
+            const auto partPath = folder + QLatin1Char('/') + name + QStringLiteral(".part");
+            const auto finalPath = folder + QLatin1Char('/') + name;
+            if (!big.save(partPath, "JPEG", 92)) {
+                qWarning("Upscaling %s: could not save %s", qPrintable(path), qPrintable(partPath));
                 continue;
+            }
             if (name != QFileInfo(path).fileName())
                 QFile::remove(path);
-            QFile::remove(folder + QLatin1Char('/') + name);
-            QFile::rename(folder + QLatin1Char('/') + name + QStringLiteral(".part"), folder + QLatin1Char('/') + name);
+            QFile::remove(finalPath);
+            if (!QFile::rename(partPath, finalPath)) {
+                qWarning("Upscaling %s: could not rename %s to %s", qPrintable(path), qPrintable(partPath), qPrintable(finalPath));
+                QFile::remove(partPath);
+                continue;
+            }
             entry.insert(QStringLiteral("file"), name);
             entry.insert(QStringLiteral("width"), big.width());
             entry.insert(QStringLiteral("height"), big.height());
@@ -217,6 +228,7 @@ void saveIllustrations(const QString &folder, const QVariantMap &chapter) {
             bytes = ImageCache::fetch(url, block.value("referer").toString());
         } catch (const Error &e) {
             if (e.status() == 499) throw;
+            qWarning("Downloads: illustration %s skipped: %s", qPrintable(url), e.what());
             continue; // Keep the chapter text and alternative text.
         }
         if (bytes.isEmpty()) continue;
@@ -654,7 +666,7 @@ void Downloads::updatePolicy() {
 
 void Downloads::pump() {
     if (m_paused || m_waiting || !suitableNetwork(m_unmetered)) return;
-    while (m_running.size() < kConcurrent) {
+    while (m_running.size() < maxConcurrent()) {
         QVariantList exclude;
         QStringList marks;
         for (int id : std::as_const(m_running)) {
@@ -742,17 +754,27 @@ void Downloads::runJob(const QVariantMap &row, const CancelFlag &flag) {
                 }
                 const auto referer = source->imageReferer();
                 Response response;
+                const int maxAttempts = std::clamp(App::instance()->settings().value(QStringLiteral("downloadRetryMax"), 3).toInt(), 1, 5);
+                auto *random = QRandomGenerator::global();
+                auto backoff = [&](int attempt) {
+                    const int delayMs = std::min(8000, (500 << attempt) + random->bounded(0, 400));
+                    if (!pause(delayMs))
+                        throw Error(QStringLiteral("Cancelled"), 499);
+                };
                 // Extension pages ("extimage:") and images an extension
                 // fetches itself come through the image cache's writers.
                 if (!panels[i].url.startsWith(QLatin1String("http")) || !referer.startsWith(QLatin1String("http"))) {
-                    for (int attempt = 0; attempt < 3 && !response.ok(); ++attempt) {
+                    for (int attempt = 0; attempt < maxAttempts && !response.ok(); ++attempt) {
                         try {
                             response.body = ImageCache::fetch(panels[i].url, referer);
                             response.status = 200;
                             response.contentType = QMimeDatabase().mimeTypeForData(response.body).name().toLatin1();
                         } catch (const Error &e) {
-                            if (attempt == 2 || e.status() == 499)
+                            const int status = e.status();
+                            const bool nonRetryable4xx = status >= 400 && status < 500 && status != 429;
+                            if (attempt + 1 >= maxAttempts || status == 499 || nonRetryable4xx)
                                 throw;
+                            backoff(attempt);
                         }
                     }
                 }
@@ -763,14 +785,21 @@ void Downloads::runJob(const QVariantMap &row, const CancelFlag &flag) {
                 request.maxBytes = 40 * 1024 * 1024;
                 request.headers = {{"Referer", referer.toUtf8()},
                                    {"Accept", Http::ImageAccept}};
-                for (int attempt = 0; attempt < 3 && !response.ok(); ++attempt) {
+                for (int attempt = 0; attempt < maxAttempts && !response.ok(); ++attempt) {
                     try {
                         response = Http::send(request);
                         if (response.ok())
                             break;
+                        const bool retryable = response.status == 429 || (response.status >= 500 && response.status != 501);
+                        if (!retryable || attempt + 1 >= maxAttempts)
+                            break;
+                        backoff(attempt);
                     } catch (const Error &e) {
-                        if (attempt == 2 || e.status() == 499)
+                        const int status = e.status();
+                        const bool nonRetryable4xx = status >= 400 && status < 500 && status != 429;
+                        if (attempt + 1 >= maxAttempts || status == 499 || nonRetryable4xx)
                             throw;
+                        backoff(attempt);
                     }
                 }
                 if (!response.ok())
@@ -1168,6 +1197,15 @@ void Downloads::retryFailed() {
 }
 
 void Downloads::clearFinished() {
+    clearFailed();
+}
+
+void Downloads::clearCompleted() {
+    Database::exec(QStringLiteral("DELETE FROM downloads WHERE status = 'done'"));
+    notify();
+}
+
+void Downloads::clearFailed() {
     Database::exec(QStringLiteral("DELETE FROM downloads WHERE status = 'failed'"));
     notify();
 }
@@ -1243,8 +1281,9 @@ QVariantList externalPanels(const QString &path) {
     try {
         for (const auto &url : local::pages(path))
             out.append(QVariantMap{{"url", url}, {"width", 0}, {"height", 0}});
-    } catch (const Error &) {
+    } catch (const Error &e) {
         // Moved or deleted: the chapter reads from its source instead.
+        qWarning("Downloads: external panels unavailable for %s: %s", qPrintable(path), e.what());
     }
     return out;
 }

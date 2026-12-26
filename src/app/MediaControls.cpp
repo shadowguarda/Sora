@@ -62,8 +62,8 @@ class MprisRoot : public QDBusAbstractAdaptor {
 
 public:
     explicit MprisRoot(QObject *parent) : QDBusAbstractAdaptor(parent) {}
-    QString identity() const { return QStringLiteral("SCANCORE"); }
-    QString desktopEntry() const { return QStringLiteral("com.mediumdev.scancore"); }
+    QString identity() const { return QStringLiteral("Sora"); }
+    QString desktopEntry() const { return QStringLiteral("io.github.shadowguarda.sora"); }
     bool no() const { return false; }
     bool yes() const { return true; }
     QStringList none() const { return {}; }

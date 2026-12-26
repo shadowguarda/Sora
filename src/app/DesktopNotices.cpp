@@ -201,13 +201,13 @@ public:
                 links.insert(name, notice.buttons[i].second);
             }
         }
-        QVariantMap hints{{QStringLiteral("desktop-entry"), QStringLiteral("com.mediumdev.scancore")}};
+        QVariantMap hints{{QStringLiteral("desktop-entry"), QStringLiteral("io.github.shadowguarda.sora")}};
         if (!notice.picture.isEmpty())
             hints.insert(QStringLiteral("image-path"), QUrl::fromLocalFile(notice.picture).toString(QUrl::FullyEncoded));
         if (quietly(notice))
             hints.insert(QStringLiteral("urgency"), QVariant::fromValue<uchar>(0));
         auto call = QDBusMessage::createMethodCall(kService, kPath, kService, QStringLiteral("Notify"));
-        call << QStringLiteral("SCANCORE") << m_byTag.value(notice.tag) << QStringLiteral("com.mediumdev.scancore") << notice.title
+        call << QStringLiteral("Sora") << m_byTag.value(notice.tag) << QStringLiteral("io.github.shadowguarda.sora") << notice.title
              << (m_markup ? notice.body.toHtmlEscaped() : notice.body) << actions << hints << -1;
         auto *sent = new QDBusPendingCallWatcher(QDBusConnection::sessionBus().asyncCall(call), this);
         connect(sent, &QDBusPendingCallWatcher::finished, this, [this, sent, links, tag = notice.tag] {

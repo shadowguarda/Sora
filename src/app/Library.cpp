@@ -2406,4 +2406,162 @@ QVariantMap Library::stats() const {
             {"series", Database::scalar(QStringLiteral("SELECT COUNT(DISTINCT series_id) FROM progress")).toInt()}};
 }
 
+namespace {
+
+constexpr int kMaxSearchHistory = 20;
+
+QString normalizeDupTitle(const QString &title) {
+    QString out;
+    const auto folded = title.normalized(QString::NormalizationForm_KD).toLower();
+    out.reserve(folded.size());
+    for (const auto ch : folded) {
+        if (ch.isLetterOrNumber())
+            out.append(ch);
+    }
+    return out;
+}
+
+QString searchHistoryPrefKey(const QString &scope) {
+    const auto clean = scope.trimmed().toLower();
+    return clean.isEmpty() ? QStringLiteral("search.history") : QStringLiteral("search.history.") + clean;
+}
+
+} // namespace
+
+QVariantList Library::findDuplicates() const {
+    const auto rows = Database::query(QStringLiteral(
+        "SELECT s.id, s.media, s.source, s.title, s.cover "
+        "FROM library l JOIN series s ON s.id = l.series_id "
+        "ORDER BY s.media, s.title, s.id"));
+    if (rows.size() < 2)
+        return {};
+
+    QList<QVariantMap> items;
+    items.reserve(rows.size());
+    for (const auto &v : rows)
+        items.append(v.toMap());
+
+    const int n = int(items.size());
+    QList<int> parent(n);
+    for (int i = 0; i < n; ++i)
+        parent[i] = i;
+    auto findRoot = [&](int x) {
+        while (parent[x] != x) {
+            parent[x] = parent[parent[x]];
+            x = parent[x];
+        }
+        return x;
+    };
+    auto unite = [&](int a, int b) {
+        a = findRoot(a);
+        b = findRoot(b);
+        if (a != b)
+            parent[b] = a;
+    };
+
+    const auto trackerLinks = Database::pref(QStringLiteral("tracker.links")).toMap();
+    QHash<QString, int> byTitle;
+    QHash<QString, int> byTracker;
+    QHash<int, QString> reasonByRoot;
+    QHash<int, QString> keyByRoot;
+    static const QStringList kDupTrackers{QStringLiteral("anilist"), QStringLiteral("mal"), QStringLiteral("tmdb")};
+
+    for (int i = 0; i < n; ++i) {
+        const auto id = items[i].value(QStringLiteral("id")).toString();
+        const auto media = items[i].value(QStringLiteral("media")).toString();
+        const auto normTitle = normalizeDupTitle(items[i].value(QStringLiteral("title")).toString());
+        if (!normTitle.isEmpty()) {
+            const auto tKey = media + QLatin1Char('\0') + normTitle;
+            if (const auto it = byTitle.constFind(tKey); it != byTitle.cend()) {
+                unite(it.value(), i);
+                const int root = findRoot(i);
+                if (!reasonByRoot.contains(root)) {
+                    reasonByRoot.insert(root, QStringLiteral("title"));
+                    keyByRoot.insert(root, normTitle);
+                }
+            } else {
+                byTitle.insert(tKey, i);
+            }
+        }
+        const auto links = trackerLinks.value(id).toMap();
+        for (const auto &service : kDupTrackers) {
+            const auto tid = links.value(service).toMap().value(QStringLiteral("id")).toString().trimmed();
+            if (tid.isEmpty() || tid == QLatin1String("0"))
+                continue;
+            const auto sKey = media + QLatin1Char('\0') + service + QLatin1Char(':') + tid;
+            if (const auto it = byTracker.constFind(sKey); it != byTracker.cend()) {
+                unite(it.value(), i);
+                const int root = findRoot(i);
+                reasonByRoot.insert(root, service);
+                keyByRoot.insert(root, tid);
+            } else {
+                byTracker.insert(sKey, i);
+            }
+        }
+    }
+
+    QHash<int, QVariantList> groups;
+    QHash<int, QString> groupMedia;
+    for (int i = 0; i < n; ++i) {
+        const int root = findRoot(i);
+        groups[root].append(items[i]);
+        if (!groupMedia.contains(root))
+            groupMedia.insert(root, items[i].value(QStringLiteral("media")).toString());
+    }
+
+    QVariantList result;
+    for (auto it = groups.cbegin(); it != groups.cend(); ++it) {
+        if (it.value().size() < 2)
+            continue;
+        result.append(QVariantMap{
+            {QStringLiteral("reason"), reasonByRoot.value(it.key(), QStringLiteral("title"))},
+            {QStringLiteral("key"), keyByRoot.value(it.key())},
+            {QStringLiteral("media"), groupMedia.value(it.key())},
+            {QStringLiteral("entries"), it.value()},
+        });
+    }
+    return result;
+}
+
+QStringList Library::recentSearches(const QString &scope) const {
+    return Database::pref(searchHistoryPrefKey(scope)).toStringList();
+}
+
+void Library::addSearch(const QString &scope, const QString &query) {
+    const auto trimmed = query.trimmed();
+    if (trimmed.isEmpty())
+        return;
+    const auto key = searchHistoryPrefKey(scope);
+    auto list = Database::pref(key).toStringList();
+    for (int i = int(list.size()) - 1; i >= 0; --i) {
+        if (list[i].compare(trimmed, Qt::CaseInsensitive) == 0)
+            list.removeAt(i);
+    }
+    list.prepend(trimmed);
+    while (list.size() > kMaxSearchHistory)
+        list.removeLast();
+    Database::setPref(key, list);
+}
+
+void Library::removeSearch(const QString &scope, const QString &query) {
+    const auto trimmed = query.trimmed();
+    if (trimmed.isEmpty())
+        return;
+    const auto key = searchHistoryPrefKey(scope);
+    auto list = Database::pref(key).toStringList();
+    bool changed = false;
+    for (int i = int(list.size()) - 1; i >= 0; --i) {
+        if (list[i].compare(trimmed, Qt::CaseInsensitive) == 0) {
+            list.removeAt(i);
+            changed = true;
+        }
+    }
+    if (changed)
+        Database::setPref(key, list);
+}
+
+void Library::clearSearches(const QString &scope) {
+    Database::setPref(searchHistoryPrefKey(scope), QStringList());
+}
+
 } // namespace sc

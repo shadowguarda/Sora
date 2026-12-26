@@ -71,8 +71,14 @@ QString keptPathFor(const QString &url) { return pathIn(g_coversDir, url); }
 void moveFile(const QString &from, const QString &to) {
     QDir().mkpath(QFileInfo(to).absolutePath());
     QFile::remove(to);
-    if (!QFile::rename(from, to) && QFile::copy(from, to))
-        QFile::remove(from);
+    if (!QFile::rename(from, to)) {
+        if (QFile::copy(from, to)) {
+            if (!QFile::remove(from))
+                qWarning("ImageCache: could not remove %s after copying to %s", qPrintable(from), qPrintable(to));
+        } else {
+            qWarning("ImageCache: could not move %s to %s", qPrintable(from), qPrintable(to));
+        }
+    }
 }
 
 // Puts the covers to keep in the covers folder and the rest back in the
@@ -266,9 +272,10 @@ QByteArray ImageCache::fetch(const QString &url, const QString &referer) {
 
     QDir().mkpath(QFileInfo(path).absolutePath());
     QSaveFile file(path);
-    if (file.open(QIODevice::WriteOnly)) {
-        file.write(response.body);
-        file.commit();
+    if (!file.open(QIODevice::WriteOnly)) {
+        qWarning("ImageCache: could not open %s for writing: %s", qPrintable(path), qPrintable(file.errorString()));
+    } else if (file.write(response.body) != response.body.size() || !file.commit()) {
+        qWarning("ImageCache: could not save %s: %s", qPrintable(path), qPrintable(file.errorString()));
     }
     return response.body;
 }

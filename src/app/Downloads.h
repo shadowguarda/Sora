@@ -68,6 +68,8 @@ public:
     Q_INVOKABLE void downloadNext(int id);
     Q_INVOKABLE void retryFailed();
     Q_INVOKABLE void clearFinished();
+    Q_INVOKABLE void clearCompleted();
+    Q_INVOKABLE void clearFailed();
     Q_INVOKABLE QString folder() const;
     Q_INVOKABLE bool hasFolderPicker() const;
     Q_INVOKABLE bool canPreload() const;

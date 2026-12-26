@@ -5,6 +5,7 @@ import androidx.preference.EditTextPreference
 import androidx.preference.ListPreference
 import androidx.preference.MultiSelectListPreference
 import androidx.preference.Preference
+import androidx.preference.PreferenceGroup
 import androidx.preference.PreferenceManager
 import androidx.preference.PreferenceScreen
 import androidx.preference.TwoStatePreference
@@ -35,7 +36,27 @@ class AndroidSettings(
         return screen
     }
 
-    private fun PreferenceScreen.all() = (0 until preferenceCount).map { getPreference(it) }
+    private fun PreferenceGroup.flatten(
+        out: MutableList<Preference>,
+        seen: MutableSet<PreferenceGroup>,
+    ) {
+        if (!seen.add(this)) return
+        for (i in 0 until preferenceCount) {
+            val p = getPreference(i)
+            if (!p.isVisible) continue
+            if (p is PreferenceGroup) {
+                p.flatten(out, seen)
+            } else {
+                out.add(p)
+            }
+        }
+    }
+
+    private fun PreferenceScreen.all(): List<Preference> {
+        val out = mutableListOf<Preference>()
+        flatten(out, mutableSetOf())
+        return out
+    }
 
     override fun describe(source: Configurable): JsonArray =
         buildJsonArray {

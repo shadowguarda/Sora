@@ -69,7 +69,7 @@ Error signedOut(const QString &label) {
 
 // Shikimori and Bangumi ask every app to say who it is.
 QByteArray userAgent() {
-    return "SCANCORE/" + QCoreApplication::applicationVersion().toUtf8() + " (https://github.com/medium-gh/scancore)";
+    return "Sora/" + QCoreApplication::applicationVersion().toUtf8() + " (https://github.com/shadowguarda/Sora)";
 }
 
 QString encoded(const QString &text) { return QString::fromLatin1(QUrl::toPercentEncoding(text)); }

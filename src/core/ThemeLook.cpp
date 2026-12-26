@@ -33,13 +33,16 @@ QString hexColour(const QString &text) {
 // Settings with a fixed set of values.
 const QHash<QString, QStringList> &choices() {
     static const QHash<QString, QStringList> c{
-        {"navStyle", {"sidebar", "floating", "rail", "dock"}},
+        {"themeMode", {"system", "light", "dark", "black", "graphite", "highContrast", "eink", "custom"}},
+        {"uiMode", {"standard", "glass", "retro", "sora", "material", "minimal", "classic"}},
+        {"navPreset", {"classic", "sora", "compact", "custom"}},
+        {"navStyle", {"sidebar", "floating", "standard", "rail", "dock"}},
         {"navSide", {"left", "right"}},
         {"dockSide", {"bottom", "top"}},
         {"pageSpacing", {"compact", "default", "spacious"}},
         {"roundness", {"square", "subtle", "default", "round"}},
         {"barRoundness", {"auto", "square", "subtle", "default", "round"}},
-        {"coverSize", {"small", "default", "large"}},
+        {"coverSize", {"small", "default", "large", "extraLarge"}},
         {"motionSpeed", {"relaxed", "default", "snappy"}},
         {"readerProgressLook", {"segments", "line", "floating"}},
         {"readerProgressEdge", {"left", "right", "bottom"}},
@@ -47,9 +50,11 @@ const QHash<QString, QStringList> &choices() {
     return c;
 }
 
+const QStringList kBools{"performanceMode", "navLabels", "dynamicColor", "sharedTransitions"};
+const QStringList kUnitFloats{"glassOpacity", "glassBlur", "glassTint", "glassBorderOpacity", "glassHighlight", "glassShadow"};
 const QStringList kColours{"readerRailUnread", "readerRailRead", "readerRailCurrent", "novelCustomBg", "novelCustomText"};
 const QStringList kPages{"home", "comics", "comics-top", "novels", "novels-top", "anime", "shows", "shows-tv", "shows-movie"};
-const QStringList kModes{"system", "light", "dark", "black", "custom"};
+const QStringList kModes{"system", "light", "dark", "black", "graphite", "highContrast", "eink", "custom"};
 
 QJsonObject sanitizeSettings(const QJsonObject &in) {
     QJsonObject out;
@@ -58,6 +63,19 @@ QJsonObject sanitizeSettings(const QJsonObject &in) {
         if (it.value().contains(value))
             out.insert(it.key(), value);
     }
+    for (const auto &key : kBools) {
+        if (in.value(key).isBool())
+            out.insert(key, in.value(key).toBool());
+    }
+    for (const auto &key : kUnitFloats) {
+        if (in.value(key).isDouble())
+            out.insert(key, std::clamp(in.value(key).toDouble(), 0.0, 1.0));
+    }
+    // Support both legacy string presets (handled above) and Sora numeric speed multiplier.
+    if (in.value("motionSpeed").isDouble())
+        out.insert("motionSpeed", std::clamp(in.value("motionSpeed").toDouble(), 0.25, 3.0));
+    if (in.value("motionIntensity").isDouble())
+        out.insert("motionIntensity", std::clamp(in.value("motionIntensity").toDouble(), 0.0, 2.0));
     for (const auto &key : kColours) {
         const auto value = hexColour(in.value(key).toString());
         if (!value.isEmpty())
