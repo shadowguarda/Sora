@@ -18,11 +18,11 @@ QtObject {
 
     readonly property int instant: ms(90)
     readonly property int fast: ms(150)
-    readonly property int standard: ms(220)
+    readonly property int standardMs: ms(220)
     readonly property int normal: ms(240)
-    readonly property int expressive: ms(340)
+    readonly property int expressiveMs: ms(340)
     readonly property int slow: ms(380)
-    readonly property int emphasized: ms(420)
+    readonly property int emphasizedMs: ms(420)
     readonly property int page: ms(420)
     readonly property int hero: ms(520)
     // One page taking over from another: the old one is gone before the new
