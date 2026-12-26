@@ -158,26 +158,57 @@ jobs:
 
       - name: Verify APK identity & checksum
         run: |
-          APK=$(find build/src/android-build/build/outputs/apk -name "*.apk" | head -n 1)
-          test -f "$APK"
+          APK=$(find build/src/android-build/build/outputs/apk -type f -name "*.apk" | sort | head -n 1)
+          test -n "$APK" && test -f "$APK"
           echo "Generated APK: $APK"
-          eval "$(python3 -c '
+          VER_OUT=$(python3 - <<'PY'
           import re
+          import sys
+
           text = open("CMakeLists.txt", encoding="utf-8").read()
-          m = re.search(r"VERSION\s+(\d+)\.(\d+)\.(\d+)", text)
+          # Strip CMake comments outside quoted strings so commented examples never match.
+          clean = re.sub(
+              r'"(?:\\.|[^"\\])*"|\'[^\']*\'|(#[^\n]*)',
+              lambda m: "" if m.group(1) else m.group(0),
+              text,
+          )
+          m = re.search(
+              r"^\s*project\s*\(\s*SCANCORE\b(?:[^)\"]|\"(?:\\.|[^\"\\])*\")*?\bVERSION\s+(\d+)\.(\d+)\.(\d+)\b",
+              clean,
+              re.MULTILINE | re.DOTALL,
+          )
+          if not m:
+              sys.exit("Failed to find project(SCANCORE ... VERSION X.Y.Z) in CMakeLists.txt")
           major, minor, patch = map(int, m.groups())
-          pre = re.search(r"set\(SCANCORE_PRERELEASE\s+\"([^\"]*)\"\)", text).group(1)
+          pm = re.search(
+              r'^\s*set\(\s*SCANCORE_PRERELEASE\s+"([^"]*)"\s*\)',
+              clean,
+              re.MULTILINE,
+          )
+          if not pm:
+              sys.exit("Failed to find set(SCANCORE_PRERELEASE \"...\") in CMakeLists.txt")
+          pre = pm.group(1)
+          if not re.fullmatch(r"[A-Za-z0-9.-]*", pre):
+              sys.exit(f"Invalid SCANCORE_PRERELEASE value: {pre!r}")
+          # Matches CMakeLists.txt (minor/patch must remain < 100 to avoid bucket collisions).
           code = major * 100000 + minor * 1000 + patch * 10 - (1 if pre else 0)
           ver = f"{major}.{minor}.{patch}" + (f"-{pre}" if pre else "")
-          print(f"EXPECTED_NAME={ver}\nEXPECTED_CODE={code}")
-          ')"
+          print(f"{ver} {code}")
+          PY
+          )
+          read -r EXPECTED_NAME EXPECTED_CODE <<< "$VER_OUT"
+          if [[ ! "$EXPECTED_NAME" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[A-Za-z0-9.-]+)?$ ]] || [[ ! "$EXPECTED_CODE" =~ ^[0-9]+$ ]]; then
+            echo "Unexpected parsed version output: $VER_OUT" >&2
+            exit 1
+          fi
           AAPT2="$ANDROID_HOME/build-tools/35.0.0/aapt2"
           BADGING=$("$AAPT2" dump badging "$APK")
-          echo "$BADGING" | grep -E "package:|application-label:"
-          echo "$BADGING" | grep -q "name='io.github.shadowguarda.sora'"
-          echo "$BADGING" | grep -q "versionCode='$EXPECTED_CODE'"
-          echo "$BADGING" | grep -q "versionName='$EXPECTED_NAME'"
-          echo "$BADGING" | grep -q "application-label:'Sora'"
+          grep -E "^(package:|application-label:)" <<< "$BADGING"
+          PKG_LINE=$(grep -m1 '^package: ' <<< "$BADGING")
+          grep -qF "name='io.github.shadowguarda.sora'" <<< "$PKG_LINE"
+          grep -qF "versionCode='${EXPECTED_CODE}'" <<< "$PKG_LINE"
+          grep -qF "versionName='${EXPECTED_NAME}'" <<< "$PKG_LINE"
+          grep -qxF "application-label:'Sora'" <<< "$BADGING"
           sha256sum "$APK"
 
       - name: Upload CI APK artifact
