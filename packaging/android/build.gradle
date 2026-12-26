@@ -143,9 +143,9 @@ android {
 
     defaultConfig {
         // A test copy that installs beside the real app and never touches its
-        // data: ORG_GRADLE_PROJECT_scancoreTestId=com.mediumdev.scancore.test
+        // data: ORG_GRADLE_PROJECT_scancoreTestId=io.github.shadowguarda.sora.test
         if (project.hasProperty('scancoreTestId')) applicationId project.property('scancoreTestId')
-        resConfig "en"
+        resConfigs "en", "de", "es", "fil", "fr", "hi", "in", "it", "ja", "ko", "pl", "pt-rBR", "pt-rPT", "ru", "th", "tr", "vi", "zh-rCN", "zh-rTW"
         minSdkVersion qtMinSdkVersion
         targetSdkVersion qtTargetSdkVersion
         ndk.abiFilters = qtTargetAbiList.split(",")

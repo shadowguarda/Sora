@@ -1,9 +1,9 @@
 cmake_minimum_required(VERSION 3.28)
 
 project(SCANCORE
-    VERSION 4.2.0
-    DESCRIPTION "Read comics and novels and watch anime, entirely on your own machine"
-    HOMEPAGE_URL "https://github.com/medium-gh/scancore"
+    VERSION 2.0.0
+    DESCRIPTION "Sora — read comics and novels and watch anime, entirely on your own machine"
+    HOMEPAGE_URL "https://github.com/shadowguarda/Sora"
     LANGUAGES C CXX)
 
 # A pre-release label ("beta.1") makes the app 2.0.0-beta.1, tagged
@@ -139,8 +139,10 @@ if(SCANCORE_WITH_WEBENGINE)
     endif()
 endif()
 
+# Monotonic Android versionCode strictly above the initial v0.1.0 build (40300)
+# so upgrades succeed whether or not v0.1.0 was published.
 math(EXPR SCANCORE_ANDROID_VERSION_CODE
-    "${PROJECT_VERSION_MAJOR} * 10000 + ${PROJECT_VERSION_MINOR} * 100 + ${PROJECT_VERSION_PATCH} + 100")
+    "${PROJECT_VERSION_MAJOR} * 100000 + ${PROJECT_VERSION_MINOR} * 1000 + ${PROJECT_VERSION_PATCH} * 10")
 # A pre-release sits just below its release, so the release installs over it.
 if(SCANCORE_PRERELEASE)
     math(EXPR SCANCORE_ANDROID_VERSION_CODE "${SCANCORE_ANDROID_VERSION_CODE} - 1")

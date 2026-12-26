@@ -95,6 +95,8 @@
         android:fullBackupContent="@xml/backup_rules"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupOnly="false">
+        <!-- Application stays false so BrowserCheck and SignIn keep legacy
+             onBackPressed(); Main opts into predictive back via BackSwipe. -->
         <activity
             android:name="io.github.shadowguarda.sora.Main"
             android:theme="@style/ScancoreTheme"
@@ -106,15 +108,7 @@
             android:screenOrientation="unspecified"
             android:windowSoftInputMode="adjustNothing"
             android:exported="true">
-            <!-- One-tap "add repository" links from repository pages, and
-                 SCANCORE's own links. -->
-            <intent-filter android:autoVerify="true">
-                <action android:name="android.intent.action.VIEW" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="https" android:host="scancore.onl" android:pathPrefix="/u/" />
-                <data android:scheme="https" android:host="scancore.onl" android:pathPrefix="/lists/" />
-            </intent-filter>
+            <!-- One-tap "add repository" links from repository pages. -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />

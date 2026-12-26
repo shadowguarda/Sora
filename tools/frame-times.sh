@@ -31,7 +31,7 @@ fi
 
 # Android: the probe goes into the app's files, start.json names it.
 [ -n "$ANDROID_SERIAL" ] || { echo "Set ANDROID_SERIAL (the emulator, never a phone with a real library)"; exit 2; }
-package=com.mediumdev.scancore
+package=io.github.shadowguarda.sora
 files=/data/user/0/$package/files
 adb push "$repo/tests/app/FrameTimes.qml" /data/local/tmp/FrameTimes.qml > /dev/null
 adb shell am force-stop $package

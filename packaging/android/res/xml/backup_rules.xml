@@ -1,9 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Android 11 and older: what Google's backup and adb backup take. The
-     library and settings go; sign-in cookies, extension code, downloads and
-     updates stay on the device (sign in again on a new phone). -->
+<!-- Android 11 and older: what Google's backup and adb backup take. Sign-in
+     cookies, the SQLite database (which stores sync passwords, tracker tokens,
+     server credentials and PIN hashes), profile metadata, extension code,
+     downloads and updates stay on the device. Qt maps AppDataLocation to
+     files/, so domain="file" covers scancore.db and its sidecars. Users should
+     use Sora's in-app backup/restore to migrate libraries safely. -->
 <full-backup-content>
     <exclude domain="file" path="cookies.txt" />
+    <exclude domain="file" path="scancore.db" />
+    <exclude domain="file" path="scancore.db-wal" />
+    <exclude domain="file" path="scancore.db-shm" />
+    <exclude domain="file" path="scancore.db.restore" />
+    <exclude domain="file" path="scancore.db.previous" />
+    <exclude domain="file" path="profiles.json" />
+    <exclude domain="file" path="profiles/" />
     <exclude domain="file" path="extensions/" />
     <exclude domain="file" path="downloads/" />
     <exclude domain="file" path="updates/" />

@@ -126,7 +126,7 @@ if(IOS)
         MACOSX_BUNDLE_INFO_PLIST ${PROJECT_SOURCE_DIR}/packaging/ios/Info.plist.in
         # A dark screen while the app starts, as its own first frame is.
         QT_IOS_LAUNCH_SCREEN ${PROJECT_SOURCE_DIR}/packaging/ios/LaunchScreen.storyboard
-        XCODE_ATTRIBUTE_PRODUCT_BUNDLE_IDENTIFIER com.mediumdev.scancore
+        XCODE_ATTRIBUTE_PRODUCT_BUNDLE_IDENTIFIER io.github.shadowguarda.sora
         # The icons stay the PNGs they are: Xcode would fold @2x and @3x
         # into one TIFF (a Mac habit), which iOS does not take as an icon.
         XCODE_ATTRIBUTE_COMBINE_HIDPI_IMAGES NO
@@ -303,6 +303,7 @@ qt_add_resources(scancore assets
         ${PROJECT_SOURCE_DIR}/resources/fonts/Selawik-Semibold.ttf
         ${PROJECT_SOURCE_DIR}/resources/fonts/Selawik-Bold.ttf
         ${PROJECT_SOURCE_DIR}/resources/branding/scancore.svg
+        ${PROJECT_SOURCE_DIR}/resources/branding/sora.svg
         ${PROJECT_SOURCE_DIR}/resources/branding/google.svg
         ${PROJECT_SOURCE_DIR}/resources/branding/shadow.png
         ${PROJECT_SOURCE_DIR}/resources/branding/music-covers.jpg

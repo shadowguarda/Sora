@@ -1,15 +1,31 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Android 12 and newer: the same for cloud backups and for moving to a
-     new phone. -->
+<!-- Android 12 and newer: keep credentials, SQLite databases (Qt places
+     scancore.db in files/ via AppDataLocation), profile metadata, extension
+     code, downloads and updates out of automatic cloud backups and device
+     transfers. Use Sora's in-app backup/restore to migrate libraries safely. -->
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="file" path="cookies.txt" />
+        <exclude domain="file" path="scancore.db" />
+        <exclude domain="file" path="scancore.db-wal" />
+        <exclude domain="file" path="scancore.db-shm" />
+        <exclude domain="file" path="scancore.db.restore" />
+        <exclude domain="file" path="scancore.db.previous" />
+        <exclude domain="file" path="profiles.json" />
+        <exclude domain="file" path="profiles/" />
         <exclude domain="file" path="extensions/" />
         <exclude domain="file" path="downloads/" />
         <exclude domain="file" path="updates/" />
     </cloud-backup>
     <device-transfer>
         <exclude domain="file" path="cookies.txt" />
+        <exclude domain="file" path="scancore.db" />
+        <exclude domain="file" path="scancore.db-wal" />
+        <exclude domain="file" path="scancore.db-shm" />
+        <exclude domain="file" path="scancore.db.restore" />
+        <exclude domain="file" path="scancore.db.previous" />
+        <exclude domain="file" path="profiles.json" />
+        <exclude domain="file" path="profiles/" />
         <exclude domain="file" path="extensions/" />
         <exclude domain="file" path="downloads/" />
         <exclude domain="file" path="updates/" />
